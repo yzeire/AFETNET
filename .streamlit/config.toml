@@ -1,0 +1,33 @@
+[theme]
+baseRadius = "medium"
+buttonRadius = "medium"
+paddingTop = "1.25rem"
+paddingBottom = "2rem"
+metricValueFontSize = "2rem"
+metricValueFontWeight = 700
+
+[theme.light]
+primaryColor = "#B91C1C"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F1F5F9"
+textColor = "#0F172A"
+linkColor = "#991B1B"
+borderColor = "#CBD5E1"
+redColor = "#B91C1C"
+orangeColor = "#C2410C"
+greenColor = "#15803D"
+blueColor = "#1D4ED8"
+chartCategoricalColors = ["#B91C1C", "#1D4ED8", "#C2410C", "#15803D", "#6D28D9", "#0F766E"]
+
+[theme.dark]
+primaryColor = "#DC2626"
+backgroundColor = "#0B1120"
+secondaryBackgroundColor = "#162032"
+textColor = "#F1F5F9"
+linkColor = "#F87171"
+borderColor = "#334155"
+redColor = "#EF4444"
+orangeColor = "#F97316"
+greenColor = "#22C55E"
+blueColor = "#3B82F6"
+chartCategoricalColors = ["#EF4444", "#3B82F6", "#F97316", "#22C55E", "#A78BFA", "#2DD4BF"]

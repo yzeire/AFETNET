@@ -1,0 +1,1 @@
+"""AFETNET çekirdek uygulama paketi."""
