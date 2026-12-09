@@ -1,19 +1,88 @@
-# AFETNET – 14 Fazlık Geliştirme Paketi
+# AFETNET – Yapay Zekâ Destekli Afet Yönetimi ve Karar Destek Sistemi
 
-Bu arşivde AFETNET projesinin 14 geliştirme fazı ayrı klasörler hâlinde düzenlenmiştir.
+**AFETNET**, afet yönetimi süreçlerinde karar vericilere destek olmak amacıyla geliştirilen, **güvenli örnek ve simülasyon verileri** üzerinde çalışan bir yapay zekâ karar destek prototipidir.
 
-## Plan
-- Süre: 4 hafta
-- Çalışma düzeni: Haftada 3 oturum
-- Toplam: 12 oturum
-- Tahmini efor: 36 saat
-- Hedef: AFETNET v1.0
+Sistem; deprem, sel ve yangın senaryolarına ait ihbarları toplamayı, yapay zekâ ile sınıflandırmayı, açıklanabilir risk puanı üretmeyi, uzman ajanlar aracılığıyla ekip/kaynak/rota önerileri hazırlamayı ve tüm çıktıları harita ile simülasyonlar üzerinden **insan onayına** sunmayı hedefler.
 
-## Klasörler
-Her faz klasöründe ilgili fazın amacı, planlanan oturumu, yapılacak işler ve tamamlanma çıktısı `README.md` dosyasında bulunur.
+---
 
-## Çalışma kuralı
-Fazlar sırayla yürütülür. Her fazın çıktısı test edilmeden tamamlandı sayılmaz. Her oturum sonunda gerçekten tamamlanan işler GitHub'a commit/push edilir.
+## Temel Özellikler (Hedeflenen Mimari – v1.0)
 
-## Güvenlik ve kapsam
-AFETNET, güvenli örnek/simülasyon verileri üzerinde çalışan bir karar destek prototipidir. Gerçek saha operasyonu veya otomatik kurtarma/sevkiyat kararı vermez. Kritik operasyon planları yetkili insan onayına sunulur.
+- **İhbar ve Kayıt Sistemi:** Deprem, sel ve yangın kategorilerinde ihbar ekleme, listeleme, detay inceleme ve SQLite kalıcılığı.
+- **Yönetim Paneli:** İhbar istatistikleri, afet türlerine göre dağılım grafikleri ve öncelikli ihbar listesi.
+- **İhbar Sınıflandırma Yapay Zekâsı:** Scikit-learn tabanlı metin ön işleme ve afet türü sınıflandırma modeli.
+- **Açıklanabilir Risk Analizi:** İhbarlara risk puanı ve öncelik seviyesi atayan, puanı oluşturan etkenleri ve model sınırlamalarını şeffaf biçimde gösteren analiz modülü.
+- **Uzman Ajanlar ve Çoklu Ajan Koordinasyonu:**
+  - *Ekip Koordinasyon Ajanı:* İhbar ihtiyacına uygun saha ekibini gerekçesiyle önerir.
+  - *Kaynak Yönetim Ajanı:* Su, gıda, ilaç ve battaniye stoklarını karşılaştırarak eksik kaynakları raporlar.
+  - *Rota Hesaplama Ajanı:* Yol ağı üzerinde Dijkstra algoritması ile kapalı yolları dışlayarak alternatif rota hesaplar.
+  - *Tahmin ve Denetim Ajanları:* İhtiyaç/eğilim tahmini üretir ve diğer ajan çıktılarındaki tutarsızlıkları denetler.
+  - *LangGraph Koordinasyonu:* Tüm ajan çıktılarını birleştirerek operasyon planı oluşturur ve **insan onay akışına** sunar.
+- **Harita ve Afet Simülasyonu:** Folium harita entegrasyonu ile ihbar, ekip ve kaynak konumlarının görselleştirilmesi; deprem, sel ve yangın senaryo simülasyonları.
+
+---
+
+## Güvenlik ve Kapsam Sınırı
+
+> AFETNET ilk sürümde yalnızca güvenli örnek ve simülasyon verileriyle çalışır. Gerçek zamanlı AFAD entegrasyonu ve gerçek saha operasyonları kapsam dışıdır. Sistem gerçek kurtarma, sağlık, sevkiyat veya kaynak tahsisi kararlarını otomatik uygulamaz; kritik operasyon planları yetkili insan onayına sunulur.
+
+---
+
+## Proje Yapısı
+
+```text
+afetnet/
+├── app.py                     # Streamlit ana giriş noktası ve st.navigation menüsü
+├── app_pages/
+│   ├── ana_ekran.py           # Sistem özeti, kapsam sınırı ve modül kartları
+│   ├── ihbar_sistemi.py       # İhbar ekleme ve listeleme ekranı (iskelet)
+│   ├── yonetim_paneli.py      # Yönetim paneli ve risk analizi ekranı (iskelet)
+│   ├── uzman_ajanlar.py       # Uzman ajanlar ve onay akışı ekranı (iskelet)
+│   └── harita_simulasyon.py   # Harita ve afet simülasyonu ekranı (iskelet)
+├── src/
+│   ├── config.py              # Uygulama sabitleri, güvenlik bildirimi ve modül tanımları
+│   ├── db/                    # Veritabanı katmanı (FAZ 03)
+│   ├── models/                # Sınıflandırma ve risk modelleri (FAZ 05–06)
+│   ├── agents/                # Uzman ajanlar ve LangGraph koordinasyonu (FAZ 07–11)
+│   └── simulation/            # Harita ve afet simülasyonu bileşenleri (FAZ 12)
+├── .streamlit/
+│   └── config.toml            # Açık/koyu tema ve görsel yapılandırma
+├── data/                      # Örnek veri ve yerel veritabanı dizini
+├── tests/
+│   └── test_app.py            # Streamlit AppTest başlangıç ve gezinme testleri
+├── requirements.txt           # Python bağımlılıkları
+├── ROADMAP.md                 # 14 fazlık / 12 oturumluk proje yol haritası
+└── GANTT_SEMASI.md            # Çarşamba & Cumartesi çalışma takvimi (Gantt şeması)
+```
+
+---
+
+## Kurulum ve Çalıştırma
+
+### Gereksinimler
+- Python 3.10+ (proje Python 3.14 ve Streamlit 1.68+ ile test edilmiştir)
+
+### Adımlar
+
+```bash
+# Bağımlılıkları yükleyin
+pip install -r requirements.txt
+
+# Streamlit uygulamasını başlatın
+streamlit run app.py
+```
+
+### Testleri Çalıştırma
+
+```bash
+python -m pytest tests/test_app.py -v
+```
+
+---
+
+## Geliştirme Planı ve Mevcut Durum
+
+Proje planı [ROADMAP.md](./ROADMAP.md) ve **Çarşamba / Cumartesi** günlerine göre hazırlanmış 6 haftalık takvim [GANTT_SEMASI.md](./GANTT_SEMASI.md) dosyalarında yer almaktadır.
+
+- **Tamamlanan (O1 – 9 Aralık 2026):** Proje kurulumu, tema yapılandırması, `st.navigation` tabanlı çok sayfalı Streamlit ana ekranı, sayfa iskeletleri ve `AppTest` doğrulama testleri.
+- **Sıradaki Adım (O2 – 12 Aralık 2026):** Arayüz detaylarının tamamlanması ve SQLite veritabanı altyapısının kurulması.
