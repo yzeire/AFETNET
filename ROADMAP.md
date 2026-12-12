@@ -1,39 +1,35 @@
 # AFETNET – 4 Haftalık Proje Yol Haritası
 
 **Proje:** Yapay Zekâ Destekli Afet Yönetimi ve Karar Destek Sistemi  
-**Süre:** 4 hafta  
-**Çalışma düzeni:** Haftada 3 oturum  
-**Toplam:** 12 oturum / yaklaşık 36 saat  
+**Süre:** 4 hafta (9 Aralık 2026 – 2 Ocak 2027)  
+**Çalışma düzeni:** Haftada 2 oturum (Çarşamba ve Cumartesi)  
+**Toplam:** 8 oturum  
 **Hedef:** AFETNET v1.0
 
 ## Genel hedef
 Güvenli örnek/simülasyon verileri üzerinde çalışan; afet ihbarlarını sınıflandıran, açıklanabilir risk puanı üreten, ekip/kaynak/rota önerileri hazırlayan, harita ve simülasyon sunan bir karar destek prototipi geliştirmek.
 
-## 1. Hafta – Temel altyapı (O1–O3)
-- **O1:** FAZ 1 – Proje kurulumu; FAZ 2 – Arayüz tasarımına başlangıç.
-- **O2:** FAZ 2 – Arayüzün tamamlanması; FAZ 3 – Veritabanı altyapısı.
-- **O3:** FAZ 3 – İhbar ekleme, listeleme, detay ve kalıcılık testleri.
+## 1. Hafta – Temel altyapı (O1–O2)
+- **O1 (Çarşamba):** FAZ 1 – Proje kurulumu; FAZ 2 – Arayüz tasarımına başlangıç.
+- **O2 (Cumartesi):** FAZ 2 – Arayüzün tamamlanması; FAZ 3 – SQLite veritabanı bağlantısı ve ihbar tablosu altyapısı.
 
-**Hafta çıktısı:** Çalışan uygulama iskeleti, temel arayüz ve SQLite tabanlı ihbar sistemi.
+**Hafta çıktısı:** Çalışan uygulama iskeleti, tamamlanmış arayüz tasarımı ve SQLite veritabanı altyapısı.
 
-## 2. Hafta – Panel ve ilk yapay zekâ modülleri (O4–O6)
-- **O4:** FAZ 4 – Yönetim paneli, grafikler ve öncelikli ihbar listesi.
-- **O5:** FAZ 5 – İhbar metni sınıflandırma modeli.
-- **O6:** FAZ 6 – Açıklanabilir risk puanlama ve değerlendirme.
+## 2. Hafta – İhbar sistemi, panel ve ilk yapay zekâ modülleri (O3–O4)
+- **O3 (Çarşamba):** FAZ 3 – İhbar ekleme, listeleme, detay ve kalıcılık testleri; FAZ 4 – Yönetim paneli, grafikler ve öncelikli ihbar listesi.
+- **O4 (Cumartesi):** FAZ 5 – İhbar metni sınıflandırma modeli; FAZ 6 – Açıklanabilir risk puanlama ve değerlendirme.
 
-**Hafta çıktısı:** Yönetim paneli, afet türü sınıflandırması ve açıklamalı risk analizi.
+**Hafta çıktısı:** Çalışan ihbar sistemi, yönetim paneli, afet türü sınıflandırması ve açıklamalı risk analizi.
 
-## 3. Hafta – Uzman ajanlar (O7–O9)
-- **O7:** FAZ 7 – Ekip koordinasyon ajanı; FAZ 8 – Kaynak yönetim ajanı.
-- **O8:** FAZ 9 – Dijkstra tabanlı rota hesaplama ajanı.
-- **O9:** FAZ 10 – Tahmin ve denetim ajanları.
+## 3. Hafta – Uzman ajanlar ve çoklu ajan koordinasyonu (O5–O6)
+- **O5 (Çarşamba):** FAZ 7 – Ekip koordinasyon ajanı; FAZ 8 – Kaynak yönetim ajanı; FAZ 9 – Dijkstra tabanlı rota hesaplama ajanı.
+- **O6 (Cumartesi):** FAZ 10 – Tahmin ve denetim ajanları; FAZ 11 – LangGraph ile çoklu ajan koordinasyonu ve insan onay akışı.
 
-**Hafta çıktısı:** Ekip, kaynak, rota önerileri; ihtiyaç tahmini ve ajan çıktısı denetimi.
+**Hafta çıktısı:** Ekip, kaynak, rota önerileri; ihtiyaç tahmini, denetim ve insan onayına sunulan LangGraph planı.
 
-## 4. Hafta – Entegrasyon, harita ve teslim (O10–O12)
-- **O10:** FAZ 11 – LangGraph ile çoklu ajan koordinasyonu ve insan onay akışı.
-- **O11:** FAZ 12 – Folium harita entegrasyonu ve deprem, sel, yangın simülasyonları.
-- **O12:** FAZ 13 – Test ve iyileştirme; FAZ 14 – Dokümantasyon ve teslim.
+## 4. Hafta – Harita, simülasyon, test ve teslim (O7–O8)
+- **O7 (Çarşamba):** FAZ 12 – Folium harita entegrasyonu ve deprem, sel, yangın simülasyonları.
+- **O8 (Cumartesi):** FAZ 13 – Test ve iyileştirme; FAZ 14 – Dokümantasyon ve teslim (`v1.0`).
 
 **Hafta çıktısı:** Entegre AFETNET v1.0 prototipi, test kayıtları, README, mimari belge ve sunum.
 
@@ -54,12 +50,11 @@ Güvenli örnek/simülasyon verileri üzerinde çalışan; afet ihbarlarını s�
 14. FAZ 14 – Dokümantasyon ve teslim
 
 ## Kilometre taşları
-- **O3:** Temel uygulama ve ihbar sistemi çalışır.
-- **O6:** Sınıflandırma ve risk analizi çalışır.
-- **O9:** Uzman ajanlar tamamlanır.
-- **O10:** Çoklu ajan akışı insan onayına plan sunar.
-- **O11:** Harita ve üç afet simülasyonu çalışır.
-- **O12:** Testler, dokümantasyon ve v1.0 etiketi tamamlanır.
+- **O3:** Temel uygulama, ihbar sistemi ve yönetim paneli çalışır.
+- **O4:** Sınıflandırma ve risk analizi çalışır.
+- **O6:** Uzman ajanlar ve insan onaylı LangGraph akışı tamamlanır.
+- **O7:** Harita ve üç afet simülasyonu çalışır.
+- **O8:** Testler, dokümantasyon ve `v1.0` etiketi tamamlanır.
 
 ## Her oturumun sonunda
 1. Değişiklikleri çalıştır ve test et.
