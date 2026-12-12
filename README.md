@@ -82,7 +82,8 @@ python -m pytest tests/test_app.py -v
 
 ## Geliştirme Planı ve Mevcut Durum
 
-Proje planı [ROADMAP.md](./ROADMAP.md) ve **Çarşamba / Cumartesi** günlerine göre hazırlanmış 6 haftalık takvim [GANTT_SEMASI.md](./GANTT_SEMASI.md) dosyalarında yer almaktadır.
+Proje planı [ROADMAP.md](./ROADMAP.md) ve **4 haftalık / 12 oturumluk** (haftada 3 oturum: Çarşamba, Cumartesi, Pazartesi) takvim [GANTT_SEMASI.md](./GANTT_SEMASI.md) dosyalarında yer almaktadır.
 
 - **Tamamlanan (O1 – 9 Aralık 2026):** Proje kurulumu, tema yapılandırması, `st.navigation` tabanlı çok sayfalı Streamlit ana ekranı, sayfa iskeletleri ve `AppTest` doğrulama testleri.
-- **Sıradaki Adım (O2 – 12 Aralık 2026):** Arayüz detaylarının tamamlanması ve SQLite veritabanı altyapısının kurulması.
+- **Tamamlanan (O2 – 12 Aralık 2026):** Tüm modüllerin arayüz tasarımının tamamlanması, SQLite veritabanı bağlantısı ve `incidents` (ihbarlar) tablosu altyapısının kurulması.
+- **Sıradaki Adım (O3 – 14 Aralık 2026):** Deprem, sel ve yangın ihbar formu, listeleme, detay inceleme ve kalıcılık testlerinin tamamlanması.

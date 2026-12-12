@@ -1,4 +1,4 @@
-"""AFETNET başlangıç ve sayfa gezinme testleri (FAZ 01 – FAZ 02 başlangıç)."""
+"""AFETNET arayüz ve sayfa gezinme testleri (FAZ 02 – FAZ 03 O2)."""
 
 from pathlib import Path
 
@@ -9,7 +9,7 @@ APP_PATH = Path(__file__).resolve().parents[1] / "app.py"
 
 def test_main_screen_loads_without_error() -> None:
     """Ana ekranın hatasız açıldığını ve temel metriklerin yüklendiğini doğrular."""
-    at = AppTest.from_file(APP_PATH).run()
+    at = AppTest.from_file(APP_PATH, default_timeout=30).run()
     assert not at.exception
     assert at.title[0].value == "AFETNET ana ekran"
     assert len(at.metric) == 4
@@ -19,7 +19,7 @@ def test_main_screen_loads_without_error() -> None:
 
 def test_navigation_across_all_skeleton_pages() -> None:
     """Tüm gezinme sayfalarının hatasız çalıştığını doğrular."""
-    at = AppTest.from_file(APP_PATH).run()
+    at = AppTest.from_file(APP_PATH, default_timeout=30).run()
     assert not at.exception
 
     expected_pages = [

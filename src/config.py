@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 APP_NAME = "AFETNET"
-APP_VERSION = "0.1.0-o1"
+APP_VERSION = "0.2.0-o2"
 APP_SUBTITLE = "Yapay zekâ destekli afet yönetimi ve karar destek prototipi"
 
 SAFETY_NOTICE_TITLE = "Simülasyon ve karar destek kapsam sınırı"
@@ -38,8 +38,8 @@ SYSTEM_MODULES: tuple[ModuleCard, ...] = (
         title="İhbar ve kayıt sistemi",
         phase="FAZ 03",
         icon=":material/campaign:",
-        status_label="İskelet hazır",
-        status_color="blue",
+        status_label="DB altyapısı hazır",
+        status_color="green",
         summary="Deprem, sel ve yangın ihbarlarının oluşturulması, listelenmesi ve SQLite kalıcılığı.",
         page_path="app_pages/ihbar_sistemi.py",
     ),
@@ -47,7 +47,7 @@ SYSTEM_MODULES: tuple[ModuleCard, ...] = (
         title="Yönetim paneli ve risk analizi",
         phase="FAZ 04–06",
         icon=":material/dashboard:",
-        status_label="İskelet hazır",
+        status_label="Arayüz hazır",
         status_color="blue",
         summary="İhbar dağılım grafikleri, yapay zekâ sınıflandırması ve açıklanabilir risk puanlaması.",
         page_path="app_pages/yonetim_paneli.py",
@@ -56,8 +56,8 @@ SYSTEM_MODULES: tuple[ModuleCard, ...] = (
         title="Uzman ajanlar ve koordinasyon",
         phase="FAZ 07–11",
         icon=":material/hub:",
-        status_label="Planlandı",
-        status_color="orange",
+        status_label="Arayüz hazır",
+        status_color="blue",
         summary="Ekip, kaynak, Dijkstra rota, tahmin ve denetim ajanlarının insan onaylı LangGraph akışı.",
         page_path="app_pages/uzman_ajanlar.py",
     ),
@@ -65,8 +65,8 @@ SYSTEM_MODULES: tuple[ModuleCard, ...] = (
         title="Harita ve afet simülasyonu",
         phase="FAZ 12",
         icon=":material/map:",
-        status_label="Planlandı",
-        status_color="orange",
+        status_label="Arayüz hazır",
+        status_color="blue",
         summary="Folium harita üzerinde ihbar, ekip ve kaynak konumları ile üç afet senaryosu simülasyonu.",
         page_path="app_pages/harita_simulasyon.py",
     ),

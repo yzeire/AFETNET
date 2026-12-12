@@ -1,8 +1,9 @@
-"""AFETNET Streamlit ana giriş noktası (FAZ 01 – FAZ 02 başlangıç)."""
+"""AFETNET Streamlit ana giriş noktası (FAZ 01 – FAZ 03 DB altyapısı)."""
 
 import streamlit as st
 
 from src.config import APP_NAME, APP_VERSION
+from src.db import check_db_connection
 
 st.set_page_config(
     page_icon=":material/emergency:",
@@ -70,9 +71,19 @@ page = st.navigation(
     position="sidebar",
 )
 
+db_connected, incident_count = check_db_connection()
+
 with st.sidebar:
     st.badge("Simülasyon verisi aktif", icon=":material/shield:", color="green")
     st.badge("İnsan onayı zorunlu", icon=":material/verified_user:", color="orange")
+    if db_connected:
+        st.badge(
+            f"SQLite bağlı ({incident_count} ihbar)",
+            icon=":material/database:",
+            color="green",
+        )
+    else:
+        st.badge("SQLite bağlantı hatası", icon=":material/error:", color="red")
     st.caption(f"{APP_NAME} sürüm {APP_VERSION}")
 
 st.title(page.title, icon=page.icon)

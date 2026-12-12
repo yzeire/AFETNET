@@ -1,4 +1,4 @@
-"""AFETNET ana ekranı – sistem özeti, kapsam sınırı ve modül kartları."""
+"""AFETNET ana ekranı – sistem özeti, kapsam sınırı, iş akışı ve modül kartları (FAZ 02)."""
 
 import streamlit as st
 
@@ -9,6 +9,7 @@ from src.config import (
     SAFETY_NOTICE_TITLE,
     SYSTEM_MODULES,
 )
+from src.db import check_db_connection
 
 st.caption(APP_SUBTITLE)
 
@@ -18,11 +19,32 @@ st.info(
     icon=":material/shield:",
 )
 
+db_connected, incident_count = check_db_connection()
+
 with st.grid(4):
+    st.metric(
+        "Kayıtlı ihbar",
+        f"{incident_count} kayıt" if db_connected else "Bağlantı yok",
+        border=True,
+        height="stretch",
+    )
     st.metric("Afet kategorisi", "3 tür", border=True, height="stretch")
     st.metric("Karar destek ajanı", "6 ajan", border=True, height="stretch")
-    st.metric("Veri kaynağı", "Simülasyon", border=True, height="stretch")
     st.metric("Karar mekanizması", "İnsan onaylı", border=True, height="stretch")
+
+st.subheader("Karar destek iş akışı", icon=":material/account_tree:")
+workflow_steps = [
+    ("1. İhbar kaydı", ":material/campaign:", "Deprem, sel ve yangın ihbarları SQLite veritabanına kaydedilir."),
+    ("2. Sınıflandırma & Risk", ":material/analytics:", "Metin sınıflandırma ve açıklanabilir risk puanlaması yapılır."),
+    ("3. Uzman ajanlar", ":material/hub:", "Ekip, kaynak, rota, tahmin ve denetim ajanları öneri üretir."),
+    ("4. İnsan onayı", ":material/verified_user:", "Kritik operasyon planları yetkili insan onayına sunulur."),
+    ("5. Harita & Simülasyon", ":material/map:", "Onaylanan senaryolar harita katmanında görselleştirilir."),
+]
+with st.grid(5):
+    for step_title, step_icon, step_desc in workflow_steps:
+        with st.container(border=True, height="stretch"):
+            st.markdown(f"**{step_icon} {step_title}**")
+            st.caption(step_desc)
 
 st.subheader("Kapsamdaki afet senaryoları", icon=":material/crisis_alert:")
 disaster_cols = st.columns(3)
