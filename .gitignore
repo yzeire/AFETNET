@@ -30,3 +30,6 @@ htmlcov/
 Thumbs.db
 .vscode/
 .idea/
+
+# Yerel faz notları (GitHub'a gönderilmez)
+fazlar/
