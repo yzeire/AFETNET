@@ -7,10 +7,13 @@ import pytest
 
 from src.db import (
     check_db_connection,
+    create_incident,
     get_connection,
+    get_incident_by_id,
     get_incidents_schema,
     init_db,
     list_incidents,
+    update_incident_status,
 )
 
 
@@ -110,3 +113,69 @@ def test_incidents_table_enforces_check_constraints(tmp_path: Path) -> None:
                 """,
                 ("Negatif kişi", "Yangın", "Muğla", -3, "Yüksek", "Test"),
             )
+
+
+def test_create_get_and_update_incident_persistence(tmp_path: Path) -> None:
+    """`create_incident`, `get_incident_by_id` ve `update_incident_status` kalıcılığını doğrular."""
+    db_path = tmp_path / "afetnet_crud.db"
+    new_id = create_incident(
+        title="Karşıyaka sahil taşkını",
+        disaster_type="Sel",
+        location="İzmir / Karşıyaka",
+        affected_people=24,
+        severity="Yüksek",
+        description="Ana cadde üzerinde su seviyesi yükseldi.",
+        db_path=db_path,
+    )
+    assert new_id == 1
+
+    fetched = get_incident_by_id(new_id, db_path=db_path)
+    assert fetched is not None
+    assert fetched["title"] == "Karşıyaka sahil taşkını"
+    assert fetched["disaster_type"] == "Sel"
+    assert fetched["status"] == "Yeni"
+    assert fetched["affected_people"] == 24
+
+    updated = update_incident_status(new_id, "İnceleniyor", db_path=db_path)
+    assert updated is True
+
+    refetched = get_incident_by_id(new_id, db_path=db_path)
+    assert refetched is not None
+    assert refetched["status"] == "İnceleniyor"
+
+    assert update_incident_status(9999, "Planlandı", db_path=db_path) is False
+    assert get_incident_by_id(9999, db_path=db_path) is None
+
+
+def test_create_incident_validation_errors(tmp_path: Path) -> None:
+    """Boş alanlar ve geçersiz değerler için `ValueError` fırlatıldığını doğrular."""
+    db_path = tmp_path / "afetnet_validation.db"
+
+    with pytest.raises(ValueError, match="başlığı"):
+        create_incident("   ", "Deprem", "Ankara", 1, "Orta", "Açıklama", db_path=db_path)
+
+    with pytest.raises(ValueError, match="Konum"):
+        create_incident("Başlık", "Deprem", "", 1, "Orta", "Açıklama", db_path=db_path)
+
+    with pytest.raises(ValueError, match="açıklaması"):
+        create_incident("Başlık", "Deprem", "Ankara", 1, "Orta", "  ", db_path=db_path)
+
+    with pytest.raises(ValueError, match="Geçersiz afet türü"):
+        create_incident("Başlık", "Fırtına", "Ankara", 1, "Orta", "Açıklama", db_path=db_path)
+
+    with pytest.raises(ValueError, match="negatif"):
+        create_incident("Başlık", "Yangın", "Muğla", -1, "Yüksek", "Açıklama", db_path=db_path)
+
+    with pytest.raises(ValueError, match="Geçersiz durum"):
+        update_incident_status(1, "Bilinmiyor", db_path=db_path)
+
+
+def test_list_incidents_filters_by_severity(tmp_path: Path) -> None:
+    """`list_incidents` fonksiyonunun aciliyet filtresini doğru uyguladığını doğrular."""
+    db_path = tmp_path / "afetnet_sev.db"
+    create_incident("Olay 1", "Deprem", "Hatay", 50, "Kritik", "Acil destek gerekli.", db_path=db_path)
+    create_incident("Olay 2", "Yangın", "Antalya", 3, "Düşük", "Küçük çalılık yangını.", db_path=db_path)
+
+    critical_rows = list_incidents(db_path=db_path, severity="Kritik")
+    assert len(critical_rows) == 1
+    assert critical_rows[0]["title"] == "Olay 1"

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 APP_NAME = "AFETNET"
-APP_VERSION = "0.2.0-o2"
+APP_VERSION = "0.3.0-o3"
 APP_SUBTITLE = "Yapay zekâ destekli afet yönetimi ve karar destek prototipi"
 
 SAFETY_NOTICE_TITLE = "Simülasyon ve karar destek kapsam sınırı"
@@ -38,7 +38,7 @@ SYSTEM_MODULES: tuple[ModuleCard, ...] = (
         title="İhbar ve kayıt sistemi",
         phase="FAZ 03",
         icon=":material/campaign:",
-        status_label="DB altyapısı hazır",
+        status_label="Aktif (FAZ 03)",
         status_color="green",
         summary="Deprem, sel ve yangın ihbarlarının oluşturulması, listelenmesi ve SQLite kalıcılığı.",
         page_path="app_pages/ihbar_sistemi.py",

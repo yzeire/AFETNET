@@ -75,39 +75,139 @@ def check_db_connection(db_path: Path | str | None = None) -> tuple[bool, int]:
         return False, 0
 
 
+def create_incident(
+    title: str,
+    disaster_type: str,
+    location: str,
+    affected_people: int,
+    severity: str,
+    description: str,
+    latitude: float | None = None,
+    longitude: float | None = None,
+    status: str = "Yeni",
+    db_path: Path | str | None = None,
+) -> int:
+    """Yeni bir afet ihbarını SQLite `incidents` tablosuna ekler ve kayıt ID'sini döndürür."""
+    clean_title = title.strip()
+    clean_location = location.strip()
+    clean_description = description.strip()
+
+    if not clean_title:
+        raise ValueError("İhbar başlığı boş olamaz.")
+    if not clean_location:
+        raise ValueError("Konum bilgisi boş olamaz.")
+    if not clean_description:
+        raise ValueError("İhbar açıklaması boş olamaz.")
+    if disaster_type not in INCIDENT_TYPES:
+        raise ValueError(f"Geçersiz afet türü: {disaster_type}")
+    if severity not in INCIDENT_SEVERITIES:
+        raise ValueError(f"Geçersiz aciliyet seviyesi: {severity}")
+    if status not in INCIDENT_STATUSES:
+        raise ValueError(f"Geçersiz durum: {status}")
+    if affected_people < 0:
+        raise ValueError("Etkilenen kişi sayısı negatif olamaz.")
+
+    target = init_db(db_path)
+    with get_connection(target) as conn:
+        cursor = conn.execute(
+            """
+            INSERT INTO incidents (
+                title, disaster_type, location, latitude, longitude,
+                affected_people, severity, description, status
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+            """,
+            (
+                clean_title,
+                disaster_type,
+                clean_location,
+                latitude,
+                longitude,
+                int(affected_people),
+                severity,
+                clean_description,
+                status,
+            ),
+        )
+        conn.commit()
+        return int(cursor.lastrowid)
+
+
+def get_incident_by_id(
+    incident_id: int,
+    db_path: Path | str | None = None,
+) -> dict[str, Any] | None:
+    """Verilen ID'ye sahip ihbar kaydını döndürür; yoksa `None` döner."""
+    target = init_db(db_path)
+    with get_connection(target) as conn:
+        row = conn.execute(
+            """
+            SELECT id, title, disaster_type, location, latitude, longitude,
+                   affected_people, severity, description, status, risk_score,
+                   created_at, updated_at
+            FROM incidents
+            WHERE id = ?;
+            """,
+            (int(incident_id),),
+        ).fetchone()
+    return dict(row) if row is not None else None
+
+
+def update_incident_status(
+    incident_id: int,
+    status: str,
+    db_path: Path | str | None = None,
+) -> bool:
+    """Verilen ID'li ihbarın durumunu günceller; kayıt bulunduysa `True` döndürür."""
+    if status not in INCIDENT_STATUSES:
+        raise ValueError(f"Geçersiz durum: {status}")
+
+    target = init_db(db_path)
+    with get_connection(target) as conn:
+        cursor = conn.execute(
+            """
+            UPDATE incidents
+            SET status = ?, updated_at = datetime('now')
+            WHERE id = ?;
+            """,
+            (status, int(incident_id)),
+        )
+        conn.commit()
+        return cursor.rowcount > 0
+
+
 def list_incidents(
     db_path: Path | str | None = None,
     disaster_type: str | None = None,
+    severity: str | None = None,
     limit: int = 100,
 ) -> list[dict[str, Any]]:
     """`incidents` tablosundaki ihbarları en yeniden eskiye sıralı olarak döndürür."""
     target = init_db(db_path)
+    clauses: list[str] = []
+    params: list[Any] = []
+
+    if disaster_type and disaster_type in INCIDENT_TYPES:
+        clauses.append("disaster_type = ?")
+        params.append(disaster_type)
+    if severity and severity in INCIDENT_SEVERITIES:
+        clauses.append("severity = ?")
+        params.append(severity)
+
+    where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    params.append(int(limit))
+
+    query = f"""
+        SELECT id, title, disaster_type, location, latitude, longitude,
+               affected_people, severity, description, status, risk_score,
+               created_at, updated_at
+        FROM incidents
+        {where_sql}
+        ORDER BY created_at DESC, id DESC
+        LIMIT ?;
+    """
     with get_connection(target) as conn:
-        if disaster_type and disaster_type in INCIDENT_TYPES:
-            rows = conn.execute(
-                """
-                SELECT id, title, disaster_type, location, latitude, longitude,
-                       affected_people, severity, description, status, risk_score,
-                       created_at, updated_at
-                FROM incidents
-                WHERE disaster_type = ?
-                ORDER BY created_at DESC, id DESC
-                LIMIT ?;
-                """,
-                (disaster_type, limit),
-            ).fetchall()
-        else:
-            rows = conn.execute(
-                """
-                SELECT id, title, disaster_type, location, latitude, longitude,
-                       affected_people, severity, description, status, risk_score,
-                       created_at, updated_at
-                FROM incidents
-                ORDER BY created_at DESC, id DESC
-                LIMIT ?;
-                """,
-                (limit,),
-            ).fetchall()
+        rows = conn.execute(query, params).fetchall()
     return [dict(row) for row in rows]
 
 

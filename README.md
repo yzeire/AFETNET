@@ -86,4 +86,5 @@ Proje planı [ROADMAP.md](./ROADMAP.md) ve **4 haftalık / 8 oturumluk** (haftad
 
 - **Tamamlanan (O1 – 9 Aralık 2026):** Proje kurulumu, tema yapılandırması, `st.navigation` tabanlı çok sayfalı Streamlit ana ekranı, sayfa iskeletleri ve `AppTest` doğrulama testleri.
 - **Tamamlanan (O2 – 12 Aralık 2026):** Tüm modüllerin arayüz tasarımının tamamlanması, SQLite veritabanı bağlantısı ve `incidents` (ihbarlar) tablosu altyapısının kurulması.
-- **Sıradaki Adım (O3 – 16 Aralık 2026):** Deprem, sel ve yangın ihbar formu, listeleme, detay inceleme, kalıcılık testleri ve yönetim panelinin (FAZ 04) kurulması.
+- **Tamamlanan (O3 / FAZ 03 – 16 Aralık 2026):** İhbar ekleme formu, filtreli listeleme, detay inceleme, durum güncelleme ve SQLite kalıcılık testleri.
+- **Sıradaki Adım (O3 / FAZ 04):** Yönetim paneli KPI metrikleri, afet türü dağılım grafiği ve öncelikli ihbar listesinin kurulması.
