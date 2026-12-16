@@ -145,3 +145,62 @@ def test_yonetim_paneli_empty_db_can_seed_sample_incidents(tmp_path, monkeypatch
     assert at.metric[0].value == "6"
     assert len(at.dataframe) == 1
     assert len(at.dataframe[0].value) == 6
+
+
+def test_ihbar_sistemi_ai_auto_type_and_live_classifier(tmp_path, monkeypatch) -> None:
+    """İhbar formunda YZ ile otomatik tür atamasını ve canlı metin sınıflandırma sekmesini doğrular."""
+    from src.db import list_incidents
+
+    temp_db = tmp_path / "apptest_ai_ihbar.db"
+    monkeypatch.setattr("src.db.database.DEFAULT_DB_PATH", temp_db)
+
+    at = AppTest.from_file(APP_PATH, default_timeout=30).run()
+    assert not at.exception
+
+    at.switch_page("app_pages/ihbar_sistemi.py").run()
+    assert not at.exception
+
+    # Varsayılan seçili tür Deprem iken YZ otomatik atama kutusunu işaretleyip Yangın metni gönderelim
+    at.text_input(key="incident_title").set_value("Orman sınırında alev ve yoğun duman")
+    at.checkbox(key="incident_use_ai_type").check()
+    at.text_input(key="incident_location").set_value("İzmir / Menderes")
+    at.number_input(key="incident_affected_people").set_value(18)
+    at.text_area(key="incident_description").set_value(
+        "Kuvvetli rüzgârla yayılan orman yangını yerleşime yaklaşıyor, arazöz ve itfaiye gerekli."
+    )
+    at.form_submit_button[0].click().run()
+
+    assert not at.exception
+    saved = list_incidents(db_path=temp_db)
+    assert len(saved) == 1
+    assert saved[0]["disaster_type"] == "Yangın"
+
+    # Canlı metin sınıflandırma formunda Sel senaryosu test edelim
+    at.text_area(key="ai_classify_text_input").set_value(
+        "Sağanak yağış sonrası dere taştı, alt geçidi ve zemin katları su bastı, bot isteniyor."
+    )
+    at.form_submit_button[1].click().run()
+    assert not at.exception
+    assert any("Tahmin edilen tür: Sel" in m.value for m in at.markdown)
+
+
+def test_yonetim_paneli_ai_columns_and_model_performance_toggle(tmp_path, monkeypatch) -> None:
+    """Yönetim paneli öncelik tablosundaki YZ tahmin sütunlarını ve FAZ 05 performans panelini doğrular."""
+    temp_db = tmp_path / "apptest_ai_dashboard.db"
+    monkeypatch.setattr("src.db.database.DEFAULT_DB_PATH", temp_db)
+
+    at = AppTest.from_file(APP_PATH, default_timeout=30).run()
+    at.switch_page("app_pages/yonetim_paneli.py").run()
+    at.button(key="seed_sample_incidents_btn").click().run()
+    assert not at.exception
+
+    priority_df = at.dataframe[0].value
+    assert "predicted_disaster_type" in priority_df.columns
+    assert "prediction_confidence_pct" in priority_df.columns
+    assert "type_alignment" in priority_df.columns
+
+    at.toggle(key="show_ai_classifier_panel").set_value(True).run()
+    assert not at.exception
+    assert len(at.metric) == 8
+    assert len(at.dataframe) == 3
+

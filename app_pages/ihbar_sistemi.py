@@ -1,4 +1,4 @@
-"""İhbar sistemi ekranı – ihbar ekleme, listeleme, detay ve SQLite kalıcılığı (FAZ 03)."""
+"""İhbar sistemi ekranı – ihbar ekleme, listeleme, detay ve YZ metin sınıflandırma (FAZ 03 & FAZ 05)."""
 
 import pandas as pd
 import streamlit as st
@@ -15,10 +15,17 @@ from src.db import (
     update_incident_status,
 )
 from src.db import database as db_module
+from src.models import combine_incident_text, predict_incident_type
+from src.models.streamlit_cache import get_cached_classifier
 
-st.caption("Deprem, sel ve yangın kategorilerinde örnek afet ihbarı kayıt, detay inceleme ve takip alanı.")
+st.caption(
+    "Deprem, sel ve yangın kategorilerinde örnek afet ihbarı kayıt, detay inceleme ve "
+    "Scikit-learn tabanlı otomatik afet türü sınıflandırma alanı."
+)
 
 db_connected, total_incidents = check_db_connection()
+classifier_model = get_cached_classifier()
+eval_summary = classifier_model.evaluation
 
 with st.container(horizontal=True, vertical_alignment="center"):
     if db_connected:
@@ -27,15 +34,26 @@ with st.container(horizontal=True, vertical_alignment="center"):
         st.badge("SQLite bağlantısı başarısız", icon=":material/error:", color="red")
     st.badge("Tablo: incidents", icon=":material/table_chart:", color="blue")
     st.badge(f"Kayıt sayısı: {total_incidents}", icon=":material/summarize:", color="gray")
+    st.badge(
+        f"YZ sınıflandırıcı aktif (Doğruluk: %{eval_summary.accuracy * 100:.1f})",
+        icon=":material/neurology:",
+        color="green",
+    )
 
-tab_ops, tab_schema = st.tabs(["İhbar formu ve liste", "Veritabanı şeması (SQLite)"])
+tab_ops, tab_ai, tab_schema = st.tabs(
+    [
+        "İhbar formu ve liste",
+        "YZ metin sınıflandırma (FAZ 05)",
+        "Veritabanı şeması (SQLite)",
+    ]
+)
 
 with tab_ops:
     form_col, list_col = st.columns([1, 1.35])
 
     with form_col.container(border=True, height="stretch"):
         st.subheader("Yeni ihbar ekle", icon=":material/edit:")
-        st.caption("Güvenli örnek/simülasyon ihbarlarını SQLite veritabanına kaydedin.")
+        st.caption("Güvenli örnek/simülasyon ihbarlarını SQLite veritabanına kaydedin ve YZ tür tahminini görün.")
 
         with st.form("incident_create_form", clear_on_submit=True):
             title = st.text_input(
@@ -48,6 +66,11 @@ with tab_ops:
                 options=list(INCIDENT_TYPES),
                 default=INCIDENT_TYPES[0],
                 key="incident_disaster_type",
+            )
+            use_ai_type = st.checkbox(
+                "Afet türünü ihbar metninden YZ modeliyle otomatik ata (FAZ 05)",
+                value=False,
+                key="incident_use_ai_type",
             )
             location = st.text_input(
                 "Konum / ilçe",
@@ -85,18 +108,49 @@ with tab_ops:
 
         if submitted:
             try:
+                manual_type = disaster_type or INCIDENT_TYPES[0]
+                combined_input = combine_incident_text(title, description)
+                ai_prediction = None
+                if title.strip() and description.strip():
+                    try:
+                        ai_prediction = predict_incident_type(combined_input, model=classifier_model)
+                    except ValueError:
+                        ai_prediction = None
+
+                final_type = (
+                    ai_prediction.predicted_type
+                    if (use_ai_type and ai_prediction is not None)
+                    else manual_type
+                )
+
                 new_id = create_incident(
                     title=title,
-                    disaster_type=disaster_type or INCIDENT_TYPES[0],
+                    disaster_type=final_type,
                     location=location,
                     affected_people=int(affected_people),
                     severity=severity,
                     description=description,
                 )
-                st.success(
-                    f"İhbar #{new_id} SQLite veritabanına kaydedildi.",
-                    icon=":material/check_circle:",
-                )
+                if ai_prediction is not None:
+                    st.success(
+                        f"İhbar #{new_id} SQLite veritabanına kaydedildi. "
+                        f"Kayıt türü: {final_type} • YZ tahmini: {ai_prediction.predicted_type} "
+                        f"(%{ai_prediction.confidence * 100:.0f} güven).",
+                        icon=":material/check_circle:",
+                    )
+                    if not use_ai_type and ai_prediction.predicted_type != manual_type:
+                        st.warning(
+                            f"Seçilen afet türü ({manual_type}) ile YZ metin sınıflandırma tahmini "
+                            f"({ai_prediction.predicted_type}, %{ai_prediction.confidence * 100:.0f} güven) "
+                            "farklıdır. İhbar detayından kaydı gözden geçirebilirsiniz.",
+                            title="YZ sınıflandırma uyum uyarısı",
+                            icon=":material/neurology:",
+                        )
+                else:
+                    st.success(
+                        f"İhbar #{new_id} SQLite veritabanına kaydedildi.",
+                        icon=":material/check_circle:",
+                    )
             except ValueError as exc:
                 st.error(str(exc), icon=":material/error:")
 
@@ -172,18 +226,34 @@ with tab_ops:
 
             detail = get_incident_by_id(selected_id) if selected_id is not None else None
             if detail is not None:
+                detail_pred = predict_incident_type(
+                    combine_incident_text(detail["title"], detail["description"]),
+                    model=classifier_model,
+                )
+                is_match = detail_pred.predicted_type == detail["disaster_type"]
+                alignment_text = "Kayıt türüyle uyumlu" if is_match else "Tür incelemesi önerilir"
+
                 with st.container(border=True):
                     with st.container(horizontal=True, vertical_alignment="center"):
                         st.badge(detail["disaster_type"], color="red")
                         st.badge(f"Aciliyet: {detail['severity']}", color="orange")
                         st.badge(f"Durum: {detail['status']}", color="blue")
+                        st.badge(
+                            f"YZ tahmini: {detail_pred.predicted_type} (%{detail_pred.confidence * 100:.0f}) • {alignment_text}",
+                            icon=":material/neurology:",
+                            color="green" if is_match else "orange",
+                        )
                     st.markdown(f"**{detail['title']}**")
                     st.caption(
                         f"Konum: {detail['location']} • "
                         f"Etkilenen kişi tahmini: {detail['affected_people']} • "
                         f"Kayıt: {detail['created_at']}"
                     )
-                    st.write(detail["description"])
+                    st.markdown(detail["description"])
+                    if detail_pred.top_terms:
+                        st.caption(
+                            f"YZ sınıflandırmasında öne çıkan terimler: `{', '.join(detail_pred.top_terms)}`"
+                        )
 
                     status_col, btn_col = st.columns([2, 1], vertical_alignment="bottom")
                     with status_col:
@@ -202,6 +272,96 @@ with tab_ops:
                         ):
                             if update_incident_status(detail["id"], new_status):
                                 st.rerun()
+
+with tab_ai:
+    ai_input_col, ai_result_col = st.columns([1.05, 1.25])
+
+    default_sample_text = (
+        "Şiddetli sarsıntı sonrası beş katlı binanın taşıyıcı kolonlarında çatlak oluştu, "
+        "enkaz riski nedeniyle arama kurtarma ekibi yönlendirilmeli."
+    )
+
+    with ai_input_col.container(border=True, height="stretch"):
+        st.subheader("Canlı ihbar metni sınıflandırma testi", icon=":material/neurology:")
+        st.caption(
+            "Serbest bir ihbar metni girerek TF-IDF + LogisticRegression modelinin ön işleme çıktısını "
+            "ve afet türü olasılık dağılımını test edin."
+        )
+        with st.form("ai_text_classifier_form"):
+            sample_text = st.text_area(
+                "Sınıflandırılacak örnek ihbar metni",
+                value=default_sample_text,
+                height=140,
+                key="ai_classify_text_input",
+            )
+            classify_submitted = st.form_submit_button(
+                "Metni sınıflandır",
+                icon=":material/psychology:",
+                type="primary",
+                width="stretch",
+            )
+
+        st.caption(
+            f"Model eğitim özeti: {eval_summary.total_samples} güvenli simülasyon metni "
+            f"({eval_summary.train_size} eğitim / {eval_summary.test_size} test) • "
+            f"Test doğruluğu: %{eval_summary.accuracy * 100:.1f} • "
+            f"Makro F1: %{eval_summary.macro_f1 * 100:.1f}"
+        )
+
+    with ai_result_col.container(border=True, height="stretch"):
+        st.subheader("Sınıflandırma çıktısı ve sınıf olasılıkları", icon=":material/analytics:")
+        active_text = sample_text if classify_submitted else st.session_state.get(
+            "ai_classify_text_input", default_sample_text
+        )
+        try:
+            live_pred = predict_incident_type(active_text, model=classifier_model)
+            with st.container(horizontal=True, vertical_alignment="center"):
+                st.badge(
+                    f"Tahmin edilen tür: {live_pred.predicted_type}",
+                    icon=":material/check_circle:",
+                    color="green",
+                )
+                st.badge(
+                    f"Model güveni: %{live_pred.confidence * 100:.1f}",
+                    icon=":material/percent:",
+                    color="blue",
+                )
+
+            if live_pred.top_terms:
+                st.markdown(f"**Etkili anahtar terimler:** `{', '.join(live_pred.top_terms)}`")
+            st.caption(f"Ön işlenmiş metin: `{live_pred.preprocessed_text}`")
+
+            prob_df = pd.DataFrame(
+                [
+                    {"Afet türü": dtype, "Olasılık (%)": round(prob * 100, 1)}
+                    for dtype, prob in live_pred.probabilities.items()
+                ]
+            )
+            st.echarts_chart(
+                {
+                    "tooltip": {"trigger": "axis"},
+                    "grid": {"left": "4%", "right": "6%", "bottom": "4%", "top": 20, "containLabel": True},
+                    "dataset": {"source": prob_df},
+                    "xAxis": {"type": "value", "max": 100},
+                    "yAxis": {"type": "category"},
+                    "series": [
+                        {
+                            "type": "bar",
+                            "name": "Olasılık (%)",
+                            "encode": {"x": "Olasılık (%)", "y": "Afet türü"},
+                            "label": {"show": True, "position": "right"},
+                        }
+                    ],
+                },
+                height=210,
+                key="ai_live_probabilities_chart",
+                alt=(
+                    f"İhbar metni için sınıf olasılık dağılımı; en yüksek olasılık "
+                    f"%{live_pred.confidence * 100:.1f} ile {live_pred.predicted_type} sınıfında"
+                ),
+            )
+        except ValueError as exc:
+            st.error(str(exc), icon=":material/error:")
 
 with tab_schema:
     with st.container(border=True):

@@ -1,4 +1,4 @@
-"""Yönetim paneli ekranı – canlı KPI metrikleri, dağılım grafikleri ve öncelikli ihbar listesi (FAZ 04)."""
+"""Yönetim paneli ekranı – canlı KPI metrikleri, dağılım grafikleri, YZ sınıflandırma ve öncelikli ihbar listesi (FAZ 04–05)."""
 
 import pandas as pd
 import streamlit as st
@@ -11,8 +11,13 @@ from src.db import (
     list_priority_incidents,
     seed_sample_incidents,
 )
+from src.models import classify_incidents_batch
+from src.models.streamlit_cache import get_cached_classifier
 
-st.caption("SQLite veritabanındaki afet ihbarlarının canlı KPI özeti, tür/aciliyet dağılımları ve öncelikli müdahale listesi.")
+st.caption(
+    "SQLite veritabanındaki afet ihbarlarının canlı KPI özeti, tür/aciliyet dağılımları, "
+    "Scikit-learn afet türü sınıflandırma uyumu ve öncelikli müdahale listesi."
+)
 
 
 def _reset_dashboard_filters() -> None:
@@ -70,6 +75,14 @@ priority_incidents = list_priority_incidents(
     severities=selected_severities,
     time_window=selected_time,
 )
+classifier_model = get_cached_classifier()
+eval_metrics = classifier_model.evaluation
+classified_priority = (
+    classify_incidents_batch(priority_incidents, model=classifier_model)
+    if priority_incidents
+    else []
+)
+matched_type_count = sum(1 for row in classified_priority if row["is_type_match"])
 
 if summary["all_incidents_count"] == 0:
     with st.container(border=True):
@@ -151,6 +164,17 @@ with st.container(horizontal=True, vertical_alignment="center"):
         icon=":material/check_circle:",
         color="green",
     )
+    st.badge(
+        f"YZ model doğruluk: %{eval_metrics.accuracy * 100:.1f} • F1: %{eval_metrics.macro_f1 * 100:.1f}",
+        icon=":material/neurology:",
+        color="green",
+    )
+    if classified_priority:
+        st.badge(
+            f"YZ tür uyumu: {matched_type_count}/{len(classified_priority)}",
+            icon=":material/fact_check:",
+            color="green" if matched_type_count == len(classified_priority) else "orange",
+        )
 
 col1, col2 = st.columns(2)
 
@@ -249,8 +273,9 @@ with st.container(border=True):
     with st.container(horizontal=True, vertical_alignment="center"):
         st.subheader("Öncelikli ihbar listesi", icon=":material/fact_check:")
         st.badge("Sıralama: Aciliyet → Etkilenen kişi → Zaman", icon=":material/sort:", color="orange")
+        st.badge("FAZ 05 YZ tür sınıflandırması entegre", icon=":material/neurology:", color="green")
 
-    if not priority_incidents:
+    if not classified_priority:
         st.info(
             "Seçili filtrelere uyan ihbar kaydı bulunamadı. Filtreleri sıfırlayabilir veya "
             "İhbar sistemi ekranından yeni kayıt oluşturabilirsiniz.",
@@ -258,13 +283,20 @@ with st.container(border=True):
             icon=":material/info:",
         )
     else:
-        priority_df = pd.DataFrame(priority_incidents)
+        priority_df = pd.DataFrame(classified_priority)
         priority_df.insert(0, "priority_rank", range(1, len(priority_df) + 1))
+        priority_df["prediction_confidence_pct"] = (priority_df["prediction_confidence"] * 100).round(1)
+        priority_df["type_alignment"] = priority_df["is_type_match"].map(
+            lambda matched: "Uyumlu" if matched else "İnceleme önerilir"
+        )
         display_cols = [
             "priority_rank",
             "id",
             "severity",
             "disaster_type",
+            "predicted_disaster_type",
+            "prediction_confidence_pct",
+            "type_alignment",
             "title",
             "location",
             "affected_people",
@@ -273,13 +305,19 @@ with st.container(border=True):
         ]
         st.dataframe(
             priority_df[display_cols],
-            alt="Aciliyet kademesi ve etkilenen kişi sayısına göre sıralanmış öncelikli afet ihbarları tablosu",
+            alt=(
+                "Aciliyet kademesi ve etkilenen kişi sayısına göre sıralanmış, "
+                "yapay zekâ afet türü tahmini ve güven yüzdesi içeren öncelikli ihbar tablosu"
+            ),
             hide_index=True,
             column_config={
                 "priority_rank": st.column_config.NumberColumn("Öncelik", format="%d."),
                 "id": st.column_config.NumberColumn("İhbar ID", format="#%d"),
                 "severity": "Aciliyet",
-                "disaster_type": "Afet türü",
+                "disaster_type": "Kayıtlı tür",
+                "predicted_disaster_type": "YZ tahmini",
+                "prediction_confidence_pct": st.column_config.NumberColumn("YZ güven (%)", format="%.1f%%"),
+                "type_alignment": "Tür uyumu",
                 "title": st.column_config.TextColumn("Başlık", pinned=True),
                 "location": "Konum",
                 "affected_people": st.column_config.NumberColumn("Etkilenen kişi", format="%d"),
@@ -288,10 +326,82 @@ with st.container(border=True):
             },
         )
 
-with st.expander("Yapay zekâ sınıflandırma ve açıklanabilir risk analizi yol haritası (FAZ 05–06)", icon=":material/policy:"):
+if st.toggle(
+    "YZ sınıflandırma model performansını ve sınıf metriklerini göster (FAZ 05)",
+    value=False,
+    key="show_ai_classifier_panel",
+):
+    with st.container(border=True):
+        st.subheader(
+            "İhbar sınıflandırma yapay zekâsı değerlendirme özeti (FAZ 05)",
+            icon=":material/neurology:",
+        )
+        st.caption(
+            "TF-IDF (kelime + karakter n-gram) ve LogisticRegression pipeline'ının "
+            "`data/sample_incident_texts.csv` güvenli simülasyon veri seti üzerindeki katmanlı test sonuçları."
+        )
+        with st.grid(4):
+            st.metric(
+                "Test doğruluğu (Accuracy)",
+                f"%{eval_metrics.accuracy * 100:.1f}",
+                border=True,
+                height="stretch",
+            )
+            st.metric(
+                "Makro F1 skoru",
+                f"%{eval_metrics.macro_f1 * 100:.1f}",
+                border=True,
+                height="stretch",
+            )
+            st.metric(
+                "Ağırlıklı F1 skoru",
+                f"%{eval_metrics.weighted_f1 * 100:.1f}",
+                border=True,
+                height="stretch",
+            )
+            st.metric(
+                "Eğitim / test örneği",
+                f"{eval_metrics.train_size} / {eval_metrics.test_size}",
+                border=True,
+                height="stretch",
+            )
+
+        metrics_col, cm_col = st.columns(2)
+        with metrics_col:
+            st.markdown("**Sınıf bazlı Precision / Recall / F1 metrikleri**")
+            class_metrics_df = pd.DataFrame(eval_metrics.per_class_metrics)
+            class_metrics_df["precision"] = (class_metrics_df["precision"] * 100).round(1)
+            class_metrics_df["recall"] = (class_metrics_df["recall"] * 100).round(1)
+            class_metrics_df["f1_score"] = (class_metrics_df["f1_score"] * 100).round(1)
+            st.dataframe(
+                class_metrics_df,
+                alt="Deprem, Sel ve Yangın sınıfları için precision, recall, F1 yüzdesi ve test destek sayısı tablosu",
+                hide_index=True,
+                column_config={
+                    "disaster_type": "Afet türü",
+                    "precision": st.column_config.NumberColumn("Kesinlik (%)", format="%.1f%%"),
+                    "recall": st.column_config.NumberColumn("Duyarlılık (%)", format="%.1f%%"),
+                    "f1_score": st.column_config.NumberColumn("F1 skoru (%)", format="%.1f%%"),
+                    "support": st.column_config.NumberColumn("Test örneği", format="%d"),
+                },
+            )
+        with cm_col:
+            st.markdown("**Karışıklık matrisi (Gerçek × Tahmin)**")
+            cm_rows = []
+            for label, row_counts in zip(eval_metrics.labels, eval_metrics.confusion_matrix):
+                entry = {"Gerçek tür": label}
+                for pred_label, count_val in zip(eval_metrics.labels, row_counts):
+                    entry[f"Tahmin: {pred_label}"] = count_val
+                cm_rows.append(entry)
+            st.dataframe(
+                pd.DataFrame(cm_rows),
+                alt="Test veri setindeki gerçek afet türleri ile modelin tahmin ettiği afet türlerini karşılaştıran karışıklık matrisi",
+                hide_index=True,
+            )
+
+with st.expander("Açıklanabilir risk analizi yol haritası (FAZ 06 – onay bekliyor)", icon=":material/policy:"):
     st.caption(
-        "Bu panel FAZ 04 kapsamında SQLite veritabanındaki ön aciliyet seviyesi ve etkilenen kişi "
-        "verilerini kullanarak canlı öncelik sıralaması sunar. FAZ 05'te Scikit-learn tabanlı ihbar "
-        "metni sınıflandırma modeli, FAZ 06'da ise her faktörün ağırlığını ve model sınırlamalarını "
-        "gösteren açıklanabilir risk puanlaması bu ekrana entegre edilecektir."
+        "FAZ 05 kapsamında Scikit-learn tabanlı ihbar metni sınıflandırma modeli aktif hale getirilmiştir. "
+        "Bir sonraki aşama olan FAZ 06'da (kullanıcı onayı sonrası) her faktörün ağırlığını ve model "
+        "sınırlamalarını şeffaf biçimde gösteren açıklanabilir risk puanlaması eklenecektir."
     )

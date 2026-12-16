@@ -1,0 +1,97 @@
+id,disaster_type,text,source_note
+1,Deprem,"Bayraklı merkezde çok katlı binada ağır yapısal hasar ve kolon çatlağı bildirildi, enkaz altında kalanlar olabilir.",Simülasyon eğitim verisi
+2,Deprem,"Şiddetli sarsıntı sonrası apartmanın zemin katı çöktü, arama kurtarma ve dinleme cihazı talep ediliyor.",Simülasyon eğitim verisi
+3,Deprem,"Artçı deprem nedeniyle hasarlı istinat duvarı yola devrildi, binada mahsur kalan vatandaşlar var.",Simülasyon eğitim verisi
+4,Deprem,"Bornova mahallesinde 5 katlı betonarme yapıda yan yatma ve taşıyıcı kiriş kırılması gözlemlendi.",Simülasyon eğitim verisi
+5,Deprem,"Merkez üssüne yakın bölgede sarsıntı sonrası binalarda derin duvar çatlakları oluştu, halk toplanma alanında.",Simülasyon eğitim verisi
+6,Deprem,"Deprem sarsıntısı ile birlikte eski kâgir ev yıkıldı, enkaz kaldırma ve sismik dinleme ekibi gerekiyor.",Simülasyon eğitim verisi
+7,Deprem,"Çok şiddetli yer sarsıntısı hissedildi, okul binasının merdiven boşluğu çöktü ve acil tahliye gerekiyor.",Simülasyon eğitim verisi
+8,Deprem,"Ana şok sonrası iki apartman arasında çarpışma hasarı meydana geldi, kolonlarda burkulma tespit edildi.",Simülasyon eğitim verisi
+9,Deprem,"Seferihisar açıklarındaki sarsıntı sonrası sahil mahallesinde bazı müstakil yapıların çatısı ve duvarı göçtü.",Simülasyon eğitim verisi
+10,Deprem,"Artçı sarsıntılar devam ediyor, ağır hasarlı binadan ses geldiği ihbarı üzerine arama kurtarma yönlendirilmeli.",Simülasyon eğitim verisi
+11,Deprem,"Fay hattı üzerindeki ilçede yol asfaltında yarılma ve üst geçit ayaklarında yapısal kayma rapor edildi.",Simülasyon eğitim verisi
+12,Deprem,"Deprem nedeniyle apartman merdiveni çöktü, üçüncü katta mahsur kalan aile kurtarma ekibi bekliyor.",Simülasyon eğitim verisi
+13,Deprem,"Sarsıntı sırasında sanayi sitesindeki prefabrik atölyenin tavan kirişleri düştü, yaralı işçiler var.",Simülasyon eğitim verisi
+14,Deprem,"Buca bölgesinde şiddetli deprem sonrası doğalgaz kutusu hasar gördü ve binanın taşıyıcı kolonu patladı.",Simülasyon eğitim verisi
+15,Deprem,"Göçük altında kalan iki kişiye ulaşmak için kırıcı ve kesici arama kurtarma ekipmanı acil isteniyor.",Simülasyon eğitim verisi
+16,Deprem,"Yıkılan binanın enkazında termal kamera ve arama köpeği destekli kurtarma çalışması başlatılması gerekiyor.",Simülasyon eğitim verisi
+17,Deprem,"Sarsıntıdan sonra hastanenin ek binasında sıva dökülmesi ve taşıyıcı perde duvarda kesme çatlağı oluştu.",Simülasyon eğitim verisi
+18,Deprem,"Karabağlar mahallesinde 4.8 büyüklüğündeki artçı sonrası orta hasarlı bina tamamen çöktü.",Simülasyon eğitim verisi
+19,Deprem,"Deprem anında market rafları devrildi ve asma tavan çöktü, binada yapısal güvenlik kontrolü isteniyor.",Simülasyon eğitim verisi
+20,Deprem,"Köy evlerinde kerpiç duvarlar sarsıntıyla yıkıldı, göçük altından çıkarılan vatandaşlar için çadır lazım.",Simülasyon eğitim verisi
+21,Deprem,"Şiddetli deprem sonrası viyadük bağlantı noktalarında ayrılma ve zemin sıvılaşması belirtisi bildirildi.",Simülasyon eğitim verisi
+22,Deprem,"Apartmanın bodrum katındaki kolonlarda demir donatı açığa çıktı ve bina sarsıntı sonrası eğildi.",Simülasyon eğitim verisi
+23,Deprem,"Enkaz bölgesinde sismik akustik dinleme yapılıyor, sessizlik koridoru ve ağır tonajlı vinç talep edildi.",Simülasyon eğitim verisi
+24,Deprem,"Torbalı merkezde yer sarsıntısı nedeniyle cami minaresi yıkıldı, çevredeki evlerde ağır yapısal hasar var.",Simülasyon eğitim verisi
+25,Deprem,"Deprem sonrası heyelan tetiklendi ve dağ yolu taş düşmesi nedeniyle kapandı, evlerde çatlaklar mevcut.",Simülasyon eğitim verisi
+26,Deprem,"Kemalpaşa konutlarında şiddetli sarsıntı kaynaklı balkon çökmesi ve dış cephe kaplaması düşmesi yaşandı.",Simülasyon eğitim verisi
+27,Deprem,"Ana deprem dalgası sonrası tarihi han duvarı kısmen göçtü, enkaz çevresinde güvenlik şeridi çekilmeli.",Simülasyon eğitim verisi
+28,Deprem,"Yüksek katlı rezidansta sarsıntı nedeniyle asansör kuyusu hasar gördü ve taşıyıcı çerçevede çatlak var.",Simülasyon eğitim verisi
+29,Deprem,"Depremzedeler açık alanda bekliyor, ağır hasarlı üç binanın acilen kordon altına alınması bildirildi.",Simülasyon eğitim verisi
+30,Deprem,"Artçı sarsıntı sonucu yan yatan apartmanda arama kurtarma ekibi yaşam üçgeni taraması talep ediyor.",Simülasyon eğitim verisi
+31,Deprem,"Sarsıntı şiddetiyle zemin kat kolonları ezilen binada çökme riski çok yüksek, tahliye desteği gerekli.",Simülasyon eğitim verisi
+32,Deprem,"Menemen merkezde hissedilen deprem sonrası kamu binasında taşıyıcı kolon çatlağı ve enkaz riski raporlandı.",Simülasyon eğitim verisi
+33,Sel,"Karşıyaka alt geçidi sağanak yağış nedeniyle tamamen su altında kaldı, araç içinde mahsur kalanlar var.",Simülasyon eğitim verisi
+34,Sel,"Şiddetli yağmur sonrası dere yatağı taştı, zemin ve bodrum katlardaki evleri çamurlu sel suyu bastı.",Simülasyon eğitim verisi
+35,Sel,"Aşırı yağış sebebiyle taşkın koruma kanalı aşıldı, mahallede su seviyesi bir metreyi geçti, bot isteniyor.",Simülasyon eğitim verisi
+36,Sel,"Sağanak fırtına ve yağış sonrası rögarlar taştı, cadde göle döndü ve iş yerlerini su bastı.",Simülasyon eğitim verisi
+37,Sel,"Menemen ovasında tahliye kanalı taşması sonucu tarım alanları ve köy bağlantı yolu sel sularıyla kaplandı.",Simülasyon eğitim verisi
+38,Sel,"Yoğun yağış nedeniyle menfez tıkandı, taşan dere suları köprüyü ulaşıma kapattı ve tahliye botu gerekli.",Simülasyon eğitim verisi
+39,Sel,"Konak sahil bulvarında deniz kabarması ve sağanak yağış birleşti, zemin kat dairelerde su baskını yaşanıyor.",Simülasyon eğitim verisi
+40,Sel,"Sel suları park halindeki araçları sürükledi, bodrum katta mahsur kalan yaşlı vatandaşlar için dalgıç pompa lazım.",Simülasyon eğitim verisi
+41,Sel,"Şiddetli sağanak yağış sonrası baraj tahliye kapakları çevresinde su yükselmesi ve taşkın riski bildirildi.",Simülasyon eğitim verisi
+42,Sel,"Dere ıslah hattında su taşkını meydana geldi, çamur akıntısı nedeniyle ilk katlar tahliye ediliyor.",Simülasyon eğitim verisi
+43,Sel,"Alt geçitte biriken yağmur suyu yüksekliği iki metreye ulaştı, motopomp ve su tahliye aracı talep ediliyor.",Simülasyon eğitim verisi
+44,Sel,"Demir yolu alt geçidini su bastı, sağanak yağış devam ediyor ve ulaşım tamamen durdu.",Simülasyon eğitim verisi
+45,Sel,"Çiğli düzlüğünde aşırı yağış kaynaklı su birikintisi evlerin içine girdi, kum torbası ve vidanjör isteniyor.",Simülasyon eğitim verisi
+46,Sel,"Dağdan gelen sel suları köy yolunu yıkadı, taşkın nedeniyle çatıya çıkan aileler Zodyak bot bekliyor.",Simülasyon eğitim verisi
+47,Sel,"Yağmur suyu drenaj hattı yetersiz kaldı, hastane bodrum katını su bastı ve acil su tahliye pompası gerekli.",Simülasyon eğitim verisi
+48,Sel,"Sel baskını nedeniyle elektrik panoları su altında kaldı, mahallede güvenli bot tahliyesi başlatılmalı.",Simülasyon eğitim verisi
+49,Sel,"Sağanak yağışın ardından çay yatağı genişledi, kıyıdaki tek katlı evler taşkın suları altında kaldı.",Simülasyon eğitim verisi
+50,Sel,"Dikili sahil kesiminde ani su baskını ve dolu yağışı sonrası sokaklar dereye döndü, evleri su bastı.",Simülasyon eğitim verisi
+51,Sel,"Taşkın suları sanayi sitesi dükkanlarına doldu, su tahliyesi için yüksek kapasiteli motopomp ekibi gerekiyor.",Simülasyon eğitim verisi
+52,Sel,"Yoğun yağmur nedeniyle yamaçtan inen çamurlu sel akıntısı ana caddeyi kapattı, araçlar suda mahsur.",Simülasyon eğitim verisi
+53,Sel,"Nehir debisi kritik eşiği aştı ve taşkın seddi zarar gördü, dere kenarı mahallelerin tahliyesi isteniyor.",Simülasyon eğitim verisi
+54,Sel,"Gece başlayan sağanak yağış sonrası bodrum katları su bastı, su seviyesi yükselmeye devam ediyor.",Simülasyon eğitim verisi
+55,Sel,"Aliağa bağlantı yolunda su taşkını ve göllenme nedeniyle servis minibüsü suda mahsur kaldı.",Simülasyon eğitim verisi
+56,Sel,"Yağış sonrası taşan kanal suları okul bahçesini ve giriş katını kapladı, su tahliye desteği bekleniyor.",Simülasyon eğitim verisi
+57,Sel,"Sel felaketi sonrası içme suyu şebekesine çamurlu taşkın suyu karıştı, su tahliye ve temizlik ekibi lazım.",Simülasyon eğitim verisi
+58,Sel,"Tire kırsalında sağanak yağışla yükselen dere suları yaya köprüsünü yıktı, köyde su baskını var.",Simülasyon eğitim verisi
+59,Sel,"Şiddetli yağmur ve fırtına nedeniyle alt katlardaki daireleri su bastı, dalgıç pompa talebi iletildi.",Simülasyon eğitim verisi
+60,Sel,"Ödemiş yolunda menfez taşması sonucu asfalt su altında kaldı, sel akıntısı geçişe izin vermiyor.",Simülasyon eğitim verisi
+61,Sel,"Su baskını yaşanan sokakta vatandaşlar üst katlara sığındı, şişme kurtarma botu ile tahliye gerekiyor.",Simülasyon eğitim verisi
+62,Sel,"Aşırı yağıştan kaynaklanan dere taşkını sera alanlarını ve yakındaki konutları tamamen suya gömdü.",Simülasyon eğitim verisi
+63,Sel,"Gaziemir alt geçidinde ani su yükselmesi bildirildi, yağmur suyu pompaları arızalı, acil müdahale lazım.",Simülasyon eğitim verisi
+64,Sel,"Sağanak yağış sonrası sel kapanı doldu, taşan sular mahalle meydanında su baskınına yol açtı.",Simülasyon eğitim verisi
+65,Yangın,"Menderes orman sınırında kuvvetli rüzgâr etkisiyle hızla yayılan kızılçam orman yangını ihbar edildi.",Simülasyon eğitim verisi
+66,Yangın,"Yerleşim alanına 500 metre mesafede yoğun siyah duman ve alevler yükseliyor, arazöz ve itfaiye acil gerekli.",Simülasyon eğitim verisi
+67,Yangın,"Urla kırsalında kuru otluk alanda başlayan yangın rüzgârla zeytinliklere sıçradı, söndürme ekibi isteniyor.",Simülasyon eğitim verisi
+68,Yangın,"Fabrika deposunda kimyasal parlama sonrası büyük yangın çıktı, yoğun zehirli duman nedeniyle tahliye başladı.",Simülasyon eğitim verisi
+69,Yangın,"Çeşme makilik alanda alevler tepeyi aştı, yazlık sitelere yaklaşan yangın için havadan söndürme talep ediliyor.",Simülasyon eğitim verisi
+70,Yangın,"Apartman çatısında elektrik kontağından çıkan yangın yan binaya sıçramak üzere, merdivenli itfaiye aracı lazım.",Simülasyon eğitim verisi
+71,Yangın,"Ormanlık bölgede yükselen yoğun duman gözetleme kulesinden doğrulandı, ilk müdahale arazözleri yönlendirilmeli.",Simülasyon eğitim verisi
+72,Yangın,"Sanayi sitesindeki boya atölyesinde alevler tüm çatıyı sardı, köpüklü yangın söndürme ekibi gerekiyor.",Simülasyon eğitim verisi
+73,Yangın,"Kemalpaşa orman kenarında anız yakılması sonucu başlayan yangın rüzgârla büyüdü, soğutma ve söndürme şart.",Simülasyon eğitim verisi
+74,Yangın,"Restoran mutfağında tüp patlaması sonrası çıkan yangında üst katlar yoğun duman altında kaldı.",Simülasyon eğitim verisi
+75,Yangın,"Foça çam ormanında iki ayrı noktada alev ve kül yağışı görülüyor, yangın güvenlik şeridi açılmalı.",Simülasyon eğitim verisi
+76,Yangın,"Otoparktaki araçta başlayan yangın diğer araçlara sıçradı, yoğun duman ve patlama sesleri bildiriliyor.",Simülasyon eğitim verisi
+77,Yangın,"Rüzgârın yön değiştirmesiyle orman yangını köy evlerinin sınırına dayandı, acil tahliye ve itfaiye desteği.",Simülasyon eğitim verisi
+78,Yangın,"Trafo kıvılcımı kuru çalılıkları tutuşturdu, alevler otoyol kenarında hızla ilerliyor, görüş mesafesi dumandan düştü.",Simülasyon eğitim verisi
+79,Yangın,"Ahşap tarihi binada çıkan yangın kısa sürede büyüdü, itfaiye tankerleri ve duman tahliye fanı isteniyor.",Simülasyon eğitim verisi
+80,Yangın,"Geri dönüşüm tesisinde plastik atıklar alev aldı, gökyüzünü kaplayan yoğun siyah duman mahalleyi etkiliyor.",Simülasyon eğitim verisi
+81,Yangın,"Bergama ormanlık arazide sarp yamaçta yangın başladı, iş makinesiyle yangın koridoru açılması talep ediliyor.",Simülasyon eğitim verisi
+82,Yangın,"Kontrol altına alınan orman yangını bölgesinde közlerin rüzgârla yeniden alevlendiği ve soğutma gerektiği bildirildi.",Simülasyon eğitim verisi
+83,Yangın,"Mobilya imalathanesinde talaş deposu tutuştu, şiddetli alev ve duman zehirlenmesi riski nedeniyle ambulans ve itfaiye lazım.",Simülasyon eğitim verisi
+84,Yangın,"Karaburun makilik sahada çıkan yangın rüzgâr hızıyla genişliyor, su tankeri ve arazöz takviyesi şart.",Simülasyon eğitim verisi
+85,Yangın,"Çok katlı binanın elektrik şaftında yangın çıktı, katları duman sardı ve itfaiye kurtarma sepeti bekleniyor.",Simülasyon eğitim verisi
+86,Yangın,"Selçuk çamlık alanda yükselen alevler karayolunu tehdit ediyor, yoğun duman nedeniyle trafik durduruldu.",Simülasyon eğitim verisi
+87,Yangın,"Tarım arazisindeki balya deposunda yangın çıktı, kuvvetli poyraz alevleri yakındaki çiftliğe taşıyor.",Simülasyon eğitim verisi
+88,Yangın,"Akaryakıt istasyonu yakınındaki otluk alanda yangın başladı, alevler büyümeden köpüklü müdahale aracı gönderilmeli.",Simülasyon eğitim verisi
+89,Yangın,"Güzelbahçe orman hattında gece saatlerinde kızıl alevler görüldü, yangın söndürme ekipleri sevk edilmeli.",Simülasyon eğitim verisi
+90,Yangın,"Bina bodrumundaki kazan dairesinde yangın ve yoğun duman çıkışı var, karbonmonoksit riski nedeniyle tahliye yapılıyor.",Simülasyon eğitim verisi
+91,Yangın,"Beydağ yamaçlarında başlayan örtü yangını tepe yangınına dönüştü, helikopter ve arazöz koordinasyonu gerekiyor.",Simülasyon eğitim verisi
+92,Yangın,"Kâğıt deposunda çıkan yangında alevler çatıdan yükseliyor, söndürme suyu takviyesi için tanker talep edildi.",Simülasyon eğitim verisi
+93,Yangın,"Piknik alanı çevresinde başlayan çalılık yangını rüzgârla orman içine ilerliyor, duman kokusu ilçeye ulaştı.",Simülasyon eğitim verisi
+94,Yangın,"Tekstil fabrikasında gece vardiyasında yangın çıktı, duman tahliyesi ve itfaiye merdiveni acil isteniyor.",Simülasyon eğitim verisi
+95,Yangın,"Kınık kırsalında orman sınırındaki yangın koruma şeridini aşan alevler yerleşim yerine yaklaşıyor.",Simülasyon eğitim verisi
+96,Yangın,"Söndürme çalışması süren yangın sahasında rüzgâr şiddetlendi, yeni alevlenme noktalarına arazöz yönlendirilmeli.",Simülasyon eğitim verisi
