@@ -1,7 +1,8 @@
-"""AFETNET SQLite veritabanı bağlantısı ve ihbar (incidents) tablosu altyapısı (FAZ 03 – O2)."""
+"""AFETNET SQLite veritabanı bağlantısı, ihbar işlemleri ve yönetim paneli sorguları (FAZ 03–04)."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -10,7 +11,66 @@ DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "afetnet.db"
 
 INCIDENT_TYPES: tuple[str, ...] = ("Deprem", "Sel", "Yangın")
 INCIDENT_SEVERITIES: tuple[str, ...] = ("Düşük", "Orta", "Yüksek", "Kritik")
+SEVERITY_PRIORITY_ORDER: tuple[str, ...] = ("Kritik", "Yüksek", "Orta", "Düşük")
 INCIDENT_STATUSES: tuple[str, ...] = ("Yeni", "İnceleniyor", "Planlandı", "Onaylandı")
+TIME_WINDOWS: tuple[str, ...] = ("Son 24 saat", "Son 7 gün", "Tüm kayıtlar")
+
+SAMPLE_SIMULATION_INCIDENTS: tuple[dict[str, Any], ...] = (
+    {
+        "title": "Bayraklı merkezde çok katlı yapıda ağır hasar ihbarı",
+        "disaster_type": "Deprem",
+        "location": "İzmir / Bayraklı",
+        "affected_people": 45,
+        "severity": "Kritik",
+        "description": "Simülasyon kaydı: Yan yatmış bina ve arama-kurtarma erişim ihtiyacı bildirildi.",
+        "status": "Yeni",
+    },
+    {
+        "title": "Bornova sanayi bağlantı yolunda trafo ve cephe hasarı",
+        "disaster_type": "Deprem",
+        "location": "İzmir / Bornova",
+        "affected_people": 14,
+        "severity": "Yüksek",
+        "description": "Simülasyon kaydı: Artçı sarsıntı sonrası dış cephe kopması ve yol daralması.",
+        "status": "İnceleniyor",
+    },
+    {
+        "title": "Karşıyaka alt geçit ve sahil hattında su baskını",
+        "disaster_type": "Sel",
+        "location": "İzmir / Karşıyaka",
+        "affected_people": 28,
+        "severity": "Yüksek",
+        "description": "Simülasyon kaydı: Yoğun yağış nedeniyle zemin katlarda tahliye ihtiyacı.",
+        "status": "Yeni",
+    },
+    {
+        "title": "Menemen tarım arazisi tahliye kanalı taşması",
+        "disaster_type": "Sel",
+        "location": "İzmir / Menemen",
+        "affected_people": 6,
+        "severity": "Orta",
+        "description": "Simülasyon kaydı: Yan bağlantı yolunda su birikintisi, kontrollü geçiş sağlanıyor.",
+        "status": "Planlandı",
+    },
+    {
+        "title": "Menderes orman sınırında rüzgâr etkili yangın ihbarı",
+        "disaster_type": "Yangın",
+        "location": "İzmir / Menderes",
+        "affected_people": 32,
+        "severity": "Kritik",
+        "description": "Simülasyon kaydı: Yerleşim hattına 600 metre mesafede hızlı yayılım riski.",
+        "status": "İnceleniyor",
+    },
+    {
+        "title": "Urla kırsal alanda otluk yangını kontrol ihbarı",
+        "disaster_type": "Yangın",
+        "location": "İzmir / Urla",
+        "affected_people": 2,
+        "severity": "Düşük",
+        "description": "Simülasyon kaydı: Küçük ölçekli duman çıkışı, soğutma ekibi yönlendirme aşamasında.",
+        "status": "Onaylandı",
+    },
+)
 
 _CREATE_INCIDENTS_TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS incidents (
@@ -209,6 +269,235 @@ def list_incidents(
     with get_connection(target) as conn:
         rows = conn.execute(query, params).fetchall()
     return [dict(row) for row in rows]
+
+
+def _build_dashboard_filter_sql(
+    disaster_types: Sequence[str] | None = None,
+    severities: Sequence[str] | None = None,
+    time_window: str | None = None,
+) -> tuple[str, list[Any]]:
+    """Yönetim paneli sorguları için parametreli `WHERE` cümlesi üretir."""
+    clauses: list[str] = []
+    params: list[Any] = []
+
+    if disaster_types is not None:
+        valid_types = [item for item in disaster_types if item in INCIDENT_TYPES]
+        if not valid_types:
+            return "WHERE 1 = 0", []
+        placeholders = ", ".join("?" for _ in valid_types)
+        clauses.append(f"disaster_type IN ({placeholders})")
+        params.extend(valid_types)
+
+    if severities is not None:
+        valid_severities = [item for item in severities if item in INCIDENT_SEVERITIES]
+        if not valid_severities:
+            return "WHERE 1 = 0", []
+        placeholders = ", ".join("?" for _ in valid_severities)
+        clauses.append(f"severity IN ({placeholders})")
+        params.extend(valid_severities)
+
+    if time_window == "Son 24 saat":
+        clauses.append("created_at >= datetime('now', '-24 hours')")
+    elif time_window == "Son 7 gün":
+        clauses.append("created_at >= datetime('now', '-7 days')")
+    elif time_window not in (None, "Tüm kayıtlar"):
+        raise ValueError(f"Geçersiz zaman aralığı: {time_window}")
+
+    where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    return where_sql, params
+
+
+def list_priority_incidents(
+    db_path: Path | str | None = None,
+    disaster_types: Sequence[str] | None = None,
+    severities: Sequence[str] | None = None,
+    time_window: str | None = "Tüm kayıtlar",
+    limit: int = 100,
+) -> list[dict[str, Any]]:
+    """İhbarları aciliyet seviyesi, risk puanı ve etkilenen kişi sayısına göre öncelik sırasıyla döndürür."""
+    target = init_db(db_path)
+    where_sql, params = _build_dashboard_filter_sql(
+        disaster_types=disaster_types,
+        severities=severities,
+        time_window=time_window,
+    )
+    query_params = [*params, int(limit)]
+    query = f"""
+        SELECT id, title, disaster_type, location, latitude, longitude,
+               affected_people, severity, description, status, risk_score,
+               created_at, updated_at
+        FROM incidents
+        {where_sql}
+        ORDER BY
+            CASE severity
+                WHEN 'Kritik' THEN 4
+                WHEN 'Yüksek' THEN 3
+                WHEN 'Orta' THEN 2
+                WHEN 'Düşük' THEN 1
+                ELSE 0
+            END DESC,
+            COALESCE(risk_score, -1.0) DESC,
+            affected_people DESC,
+            created_at DESC,
+            id DESC
+        LIMIT ?;
+    """
+    with get_connection(target) as conn:
+        rows = conn.execute(query, query_params).fetchall()
+    return [dict(row) for row in rows]
+
+
+def get_dashboard_summary(
+    db_path: Path | str | None = None,
+    disaster_types: Sequence[str] | None = None,
+    severities: Sequence[str] | None = None,
+    time_window: str | None = "Tüm kayıtlar",
+) -> dict[str, Any]:
+    """Yönetim paneli KPI metriklerini ve afet türü / aciliyet dağılımlarını hesaplar."""
+    target = init_db(db_path)
+    where_sql, params = _build_dashboard_filter_sql(
+        disaster_types=disaster_types,
+        severities=severities,
+        time_window=time_window,
+    )
+
+    type_stats: dict[str, dict[str, Any]] = {
+        dtype: {
+            "disaster_type": dtype,
+            "incident_count": 0,
+            "critical_high_count": 0,
+            "affected_people": 0,
+        }
+        for dtype in INCIDENT_TYPES
+    }
+    severity_stats: dict[str, dict[str, Any]] = {
+        sev: {
+            "severity": sev,
+            "incident_count": 0,
+            "affected_people": 0,
+        }
+        for sev in SEVERITY_PRIORITY_ORDER
+    }
+
+    with get_connection(target) as conn:
+        all_row = conn.execute("SELECT COUNT(*) AS all_total FROM incidents;").fetchone()
+        all_incidents_count = int(all_row["all_total"]) if all_row is not None else 0
+
+        kpi_row = conn.execute(
+            f"""
+            SELECT
+                COUNT(*) AS total_incidents,
+                COALESCE(SUM(CASE WHEN severity = 'Kritik' THEN 1 ELSE 0 END), 0) AS critical_count,
+                COALESCE(SUM(CASE WHEN severity = 'Yüksek' THEN 1 ELSE 0 END), 0) AS high_count,
+                COALESCE(SUM(CASE WHEN severity = 'Orta' THEN 1 ELSE 0 END), 0) AS medium_count,
+                COALESCE(SUM(CASE WHEN severity = 'Düşük' THEN 1 ELSE 0 END), 0) AS low_count,
+                COALESCE(SUM(affected_people), 0) AS total_affected_people,
+                COALESCE(SUM(CASE WHEN status IN ('Yeni', 'İnceleniyor') THEN 1 ELSE 0 END), 0) AS open_incidents_count,
+                COALESCE(SUM(CASE WHEN risk_score IS NOT NULL THEN 1 ELSE 0 END), 0) AS scored_count,
+                AVG(risk_score) AS avg_risk_score
+            FROM incidents
+            {where_sql};
+            """,
+            params,
+        ).fetchone()
+
+        type_rows = conn.execute(
+            f"""
+            SELECT
+                disaster_type,
+                COUNT(*) AS incident_count,
+                COALESCE(SUM(CASE WHEN severity IN ('Yüksek', 'Kritik') THEN 1 ELSE 0 END), 0) AS critical_high_count,
+                COALESCE(SUM(affected_people), 0) AS affected_people
+            FROM incidents
+            {where_sql}
+            GROUP BY disaster_type;
+            """,
+            params,
+        ).fetchall()
+
+        sev_rows = conn.execute(
+            f"""
+            SELECT
+                severity,
+                COUNT(*) AS incident_count,
+                COALESCE(SUM(affected_people), 0) AS affected_people
+            FROM incidents
+            {where_sql}
+            GROUP BY severity;
+            """,
+            params,
+        ).fetchall()
+
+    for row in type_rows:
+        dtype = row["disaster_type"]
+        if dtype in type_stats:
+            type_stats[dtype] = {
+                "disaster_type": dtype,
+                "incident_count": int(row["incident_count"]),
+                "critical_high_count": int(row["critical_high_count"]),
+                "affected_people": int(row["affected_people"]),
+            }
+
+    for row in sev_rows:
+        sev = row["severity"]
+        if sev in severity_stats:
+            severity_stats[sev] = {
+                "severity": sev,
+                "incident_count": int(row["incident_count"]),
+                "affected_people": int(row["affected_people"]),
+            }
+
+    critical_count = int(kpi_row["critical_count"]) if kpi_row is not None else 0
+    high_count = int(kpi_row["high_count"]) if kpi_row is not None else 0
+    medium_count = int(kpi_row["medium_count"]) if kpi_row is not None else 0
+    low_count = int(kpi_row["low_count"]) if kpi_row is not None else 0
+    avg_risk = (
+        round(float(kpi_row["avg_risk_score"]), 1)
+        if kpi_row is not None and kpi_row["avg_risk_score"] is not None
+        else None
+    )
+
+    return {
+        "all_incidents_count": all_incidents_count,
+        "total_incidents": int(kpi_row["total_incidents"]) if kpi_row is not None else 0,
+        "critical_count": critical_count,
+        "high_count": high_count,
+        "medium_count": medium_count,
+        "low_count": low_count,
+        "high_critical_count": critical_count + high_count,
+        "total_affected_people": int(kpi_row["total_affected_people"]) if kpi_row is not None else 0,
+        "open_incidents_count": int(kpi_row["open_incidents_count"]) if kpi_row is not None else 0,
+        "scored_count": int(kpi_row["scored_count"]) if kpi_row is not None else 0,
+        "average_risk_score": avg_risk,
+        "by_disaster_type": [type_stats[dtype] for dtype in INCIDENT_TYPES],
+        "by_severity": [severity_stats[sev] for sev in SEVERITY_PRIORITY_ORDER],
+    }
+
+
+def seed_sample_incidents(db_path: Path | str | None = None) -> int:
+    """Veritabanı boşsa güvenli örnek simülasyon ihbarlarını ekler; eklenen kayıt sayısını döndürür."""
+    target = init_db(db_path)
+    with get_connection(target) as conn:
+        row = conn.execute("SELECT COUNT(*) AS total FROM incidents;").fetchone()
+        existing_count = int(row["total"]) if row is not None else 0
+
+    if existing_count > 0:
+        return 0
+
+    inserted = 0
+    for item in SAMPLE_SIMULATION_INCIDENTS:
+        create_incident(
+            title=item["title"],
+            disaster_type=item["disaster_type"],
+            location=item["location"],
+            affected_people=item["affected_people"],
+            severity=item["severity"],
+            description=item["description"],
+            status=item["status"],
+            db_path=target,
+        )
+        inserted += 1
+    return inserted
 
 
 def get_incidents_schema(db_path: Path | str | None = None) -> list[dict[str, Any]]:

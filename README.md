@@ -35,13 +35,13 @@ afetnet/
 ├── app.py                     # Streamlit ana giriş noktası ve st.navigation menüsü
 ├── app_pages/
 │   ├── ana_ekran.py           # Sistem özeti, kapsam sınırı ve modül kartları
-│   ├── ihbar_sistemi.py       # İhbar ekleme ve listeleme ekranı (iskelet)
-│   ├── yonetim_paneli.py      # Yönetim paneli ve risk analizi ekranı (iskelet)
+│   ├── ihbar_sistemi.py       # İhbar ekleme, listeleme ve detay inceleme ekranı (FAZ 03)
+│   ├── yonetim_paneli.py      # Canlı KPI, dağılım grafikleri ve öncelikli ihbar paneli (FAZ 04)
 │   ├── uzman_ajanlar.py       # Uzman ajanlar ve onay akışı ekranı (iskelet)
 │   └── harita_simulasyon.py   # Harita ve afet simülasyonu ekranı (iskelet)
 ├── src/
 │   ├── config.py              # Uygulama sabitleri, güvenlik bildirimi ve modül tanımları
-│   ├── db/                    # Veritabanı katmanı (FAZ 03)
+│   ├── db/                    # SQLite veritabanı ve yönetim paneli sorguları (FAZ 03–04)
 │   ├── models/                # Sınıflandırma ve risk modelleri (FAZ 05–06)
 │   ├── agents/                # Uzman ajanlar ve LangGraph koordinasyonu (FAZ 07–11)
 │   └── simulation/            # Harita ve afet simülasyonu bileşenleri (FAZ 12)
@@ -49,7 +49,8 @@ afetnet/
 │   └── config.toml            # Açık/koyu tema ve görsel yapılandırma
 ├── data/                      # Örnek veri ve yerel veritabanı dizini
 ├── tests/
-│   └── test_app.py            # Streamlit AppTest başlangıç ve gezinme testleri
+│   ├── test_app.py            # Streamlit AppTest arayüz ve sayfa akış testleri
+│   └── test_db.py             # SQLite şema, kalıcılık ve yönetim paneli birim testleri
 ├── requirements.txt           # Python bağımlılıkları
 ├── ROADMAP.md                 # 14 fazlık / 12 oturumluk proje yol haritası
 └── GANTT_SEMASI.md            # Çarşamba & Cumartesi çalışma takvimi (Gantt şeması)
@@ -75,7 +76,7 @@ streamlit run app.py
 ### Testleri Çalıştırma
 
 ```bash
-python -m pytest tests/test_app.py -v
+python -m pytest -v
 ```
 
 ---
@@ -87,4 +88,5 @@ Proje planı [ROADMAP.md](./ROADMAP.md) ve **4 haftalık / 8 oturumluk** (haftad
 - **Tamamlanan (O1 – 9 Aralık 2026):** Proje kurulumu, tema yapılandırması, `st.navigation` tabanlı çok sayfalı Streamlit ana ekranı, sayfa iskeletleri ve `AppTest` doğrulama testleri.
 - **Tamamlanan (O2 – 12 Aralık 2026):** Tüm modüllerin arayüz tasarımının tamamlanması, SQLite veritabanı bağlantısı ve `incidents` (ihbarlar) tablosu altyapısının kurulması.
 - **Tamamlanan (O3 / FAZ 03 – 16 Aralık 2026):** İhbar ekleme formu, filtreli listeleme, detay inceleme, durum güncelleme ve SQLite kalıcılık testleri.
-- **Sıradaki Adım (O3 / FAZ 04):** Yönetim paneli KPI metrikleri, afet türü dağılım grafiği ve öncelikli ihbar listesinin kurulması.
+- **Tamamlanan (O3 / FAZ 04 – 16 Aralık 2026):** Yönetim paneli canlı KPI metrikleri, afet türü ve aciliyet dağılım grafikleri (`st.echarts_chart`), çoklu filtreler ve öncelikli ihbar listesi.
+- **Sıradaki Adım (O4 / FAZ 05–06):** Scikit-learn tabanlı ihbar metni sınıflandırma modeli ve açıklanabilir risk analizi modülü.

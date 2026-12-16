@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 APP_NAME = "AFETNET"
-APP_VERSION = "0.3.0-o3"
+APP_VERSION = "0.4.0-o3"
 APP_SUBTITLE = "Yapay zekâ destekli afet yönetimi ve karar destek prototipi"
 
 SAFETY_NOTICE_TITLE = "Simülasyon ve karar destek kapsam sınırı"
@@ -47,9 +47,9 @@ SYSTEM_MODULES: tuple[ModuleCard, ...] = (
         title="Yönetim paneli ve risk analizi",
         phase="FAZ 04–06",
         icon=":material/dashboard:",
-        status_label="Arayüz hazır",
-        status_color="blue",
-        summary="İhbar dağılım grafikleri, yapay zekâ sınıflandırması ve açıklanabilir risk puanlaması.",
+        status_label="Panel aktif (FAZ 04)",
+        status_color="green",
+        summary="Canlı KPI metrikleri, afet türü/aciliyet dağılım grafikleri ve öncelikli ihbar listesi.",
         page_path="app_pages/yonetim_paneli.py",
     ),
     ModuleCard(

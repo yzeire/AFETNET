@@ -6,13 +6,17 @@ from pathlib import Path
 import pytest
 
 from src.db import (
+    SAMPLE_SIMULATION_INCIDENTS,
     check_db_connection,
     create_incident,
     get_connection,
+    get_dashboard_summary,
     get_incident_by_id,
     get_incidents_schema,
     init_db,
     list_incidents,
+    list_priority_incidents,
+    seed_sample_incidents,
     update_incident_status,
 )
 
@@ -179,3 +183,79 @@ def test_list_incidents_filters_by_severity(tmp_path: Path) -> None:
     critical_rows = list_incidents(db_path=db_path, severity="Kritik")
     assert len(critical_rows) == 1
     assert critical_rows[0]["title"] == "Olay 1"
+
+
+def test_list_priority_incidents_orders_by_severity_and_affected_people(tmp_path: Path) -> None:
+    """Öncelikli ihbar listesinin aciliyet kademesi ve etkilenen kişi sayısına göre sıralandığını doğrular."""
+    db_path = tmp_path / "afetnet_priority.db"
+    create_incident("Düşük yangın", "Yangın", "Urla", 5, "Düşük", "Küçük duman.", db_path=db_path)
+    create_incident("Kritik deprem A", "Deprem", "Bayraklı", 12, "Kritik", "Ağır hasar.", db_path=db_path)
+    create_incident("Yüksek sel", "Sel", "Karşıyaka", 30, "Yüksek", "Su baskını.", db_path=db_path)
+    create_incident("Kritik deprem B", "Deprem", "Bornova", 45, "Kritik", "Enkaz ihbarı.", db_path=db_path)
+    create_incident("Orta sel", "Sel", "Menemen", 8, "Orta", "Kanal taşması.", db_path=db_path)
+
+    ordered = list_priority_incidents(db_path=db_path)
+    assert [row["title"] for row in ordered] == [
+        "Kritik deprem B",
+        "Kritik deprem A",
+        "Yüksek sel",
+        "Orta sel",
+        "Düşük yangın",
+    ]
+
+    filtered = list_priority_incidents(
+        db_path=db_path,
+        disaster_types=["Deprem", "Sel"],
+        severities=["Kritik", "Yüksek"],
+        time_window="Son 24 saat",
+    )
+    assert [row["title"] for row in filtered] == [
+        "Kritik deprem B",
+        "Kritik deprem A",
+        "Yüksek sel",
+    ]
+
+    assert list_priority_incidents(db_path=db_path, disaster_types=[]) == []
+    with pytest.raises(ValueError, match="Geçersiz zaman aralığı"):
+        list_priority_incidents(db_path=db_path, time_window="Son 30 yıl")
+
+
+def test_get_dashboard_summary_kpis_and_distributions(tmp_path: Path) -> None:
+    """Yönetim paneli KPI özetinin ve afet türü/aciliyet dağılımlarının doğruluğunu test eder."""
+    db_path = tmp_path / "afetnet_summary.db"
+    create_incident("Deprem 1", "Deprem", "Bayraklı", 40, "Kritik", "Ağır hasar.", status="Yeni", db_path=db_path)
+    create_incident("Deprem 2", "Deprem", "Bornova", 10, "Orta", "Çatlak kontrolü.", status="Planlandı", db_path=db_path)
+    create_incident("Sel 1", "Sel", "Karşıyaka", 20, "Yüksek", "Tahliye talebi.", status="İnceleniyor", db_path=db_path)
+
+    summary = get_dashboard_summary(db_path=db_path)
+    assert summary["all_incidents_count"] == 3
+    assert summary["total_incidents"] == 3
+    assert summary["critical_count"] == 1
+    assert summary["high_count"] == 1
+    assert summary["medium_count"] == 1
+    assert summary["low_count"] == 0
+    assert summary["high_critical_count"] == 2
+    assert summary["open_incidents_count"] == 2
+    assert summary["total_affected_people"] == 70
+
+    by_type = {item["disaster_type"]: item for item in summary["by_disaster_type"]}
+    assert by_type["Deprem"]["incident_count"] == 2
+    assert by_type["Deprem"]["critical_high_count"] == 1
+    assert by_type["Sel"]["incident_count"] == 1
+    assert by_type["Yangın"]["incident_count"] == 0
+
+    filtered_summary = get_dashboard_summary(db_path=db_path, disaster_types=["Sel"])
+    assert filtered_summary["all_incidents_count"] == 3
+    assert filtered_summary["total_incidents"] == 1
+    assert filtered_summary["total_affected_people"] == 20
+
+
+def test_seed_sample_incidents_is_idempotent(tmp_path: Path) -> None:
+    """Örnek simülasyon verisi yükleyicisinin yalnızca boş veritabanına kayıt eklediğini doğrular."""
+    db_path = tmp_path / "afetnet_seed.db"
+    inserted_first = seed_sample_incidents(db_path=db_path)
+    inserted_second = seed_sample_incidents(db_path=db_path)
+
+    assert inserted_first == len(SAMPLE_SIMULATION_INCIDENTS)
+    assert inserted_second == 0
+    assert len(list_incidents(db_path=db_path)) == len(SAMPLE_SIMULATION_INCIDENTS)
