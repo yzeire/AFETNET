@@ -33,21 +33,23 @@ Güvenli örnek/simülasyon verileri üzerinde çalışan; afet ihbarlarını s�
 
 **Hafta çıktısı:** Entegre AFETNET v1.0 prototipi, test kayıtları, README, mimari belge ve sunum.
 
-## Faz sırası
-1. FAZ 1 – Proje kurulumu
-2. FAZ 2 – Arayüz tasarımı
-3. FAZ 3 – Veritabanı ve ihbar sistemi
-4. FAZ 4 – Yönetim paneli
-5. FAZ 5 – İhbar sınıflandırma yapay zekâsı
-6. FAZ 6 – Açıklanabilir risk analizi
-7. FAZ 7 – Ekip koordinasyon ajanı
-8. FAZ 8 – Kaynak yönetim ajanı
-9. FAZ 9 – Rota hesaplama ajanı
-10. FAZ 10 – Tahmin ve denetim ajanları
-11. FAZ 11 – Çoklu ajan koordinasyonu
-12. FAZ 12 – Harita ve afet simülasyonu
-13. FAZ 13 – Test ve iyileştirme
-14. FAZ 14 – Dokümantasyon ve teslim
+## Faz sırası (ayrıntılı dosyalar)
+Her fazın kapsamı, yapılacaklar listesi ve ilgili dosyaları bağlamı şişirmemek için `fazlar/` klasöründe ayrı dosyalarda tutulur:
+
+1. [FAZ 1 – Proje kurulumu](./fazlar/faz-1.md)
+2. [FAZ 2 – Arayüz tasarımı](./fazlar/faz-2.md)
+3. [FAZ 3 – Veritabanı ve ihbar sistemi](./fazlar/faz-3.md)
+4. [FAZ 4 – Yönetim paneli](./fazlar/faz-4.md)
+5. [FAZ 5 – İhbar sınıflandırma yapay zekâsı](./fazlar/faz-5.md)
+6. [FAZ 6 – Açıklanabilir risk analizi](./fazlar/faz-6.md)
+7. [FAZ 7 – Ekip koordinasyon ajanı](./fazlar/faz-7.md)
+8. [FAZ 8 – Kaynak yönetim ajanı](./fazlar/faz-8.md)
+9. [FAZ 9 – Rota hesaplama ajanı](./fazlar/faz-9.md)
+10. [FAZ 10 – Tahmin ve denetim ajanları](./fazlar/faz-10.md)
+11. [FAZ 11 – Çoklu ajan koordinasyonu](./fazlar/faz-11.md)
+12. [FAZ 12 – Harita ve afet simülasyonu](./fazlar/faz-12.md)
+13. [FAZ 13 – Test ve iyileştirme](./fazlar/faz-13.md)
+14. [FAZ 14 – Dokümantasyon ve teslim](./fazlar/faz-14.md)
 
 ## Kilometre taşları
 - **O3:** Temel uygulama, ihbar sistemi ve yönetim paneli çalışır.
