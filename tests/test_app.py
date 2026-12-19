@@ -204,3 +204,28 @@ def test_yonetim_paneli_ai_columns_and_model_performance_toggle(tmp_path, monkey
     assert len(at.metric) == 8
     assert len(at.dataframe) == 3
 
+
+def test_yonetim_paneli_explainable_risk_panel_and_limitations(tmp_path, monkeypatch) -> None:
+    """Yönetim panelinde FAZ 06 risk puanı sütunlarını, faktör kırılımını ve model sınırlamalarını doğrular."""
+    temp_db = tmp_path / "apptest_risk_dashboard.db"
+    monkeypatch.setattr("src.db.database.DEFAULT_DB_PATH", temp_db)
+
+    at = AppTest.from_file(APP_PATH, default_timeout=30).run()
+    at.switch_page("app_pages/yonetim_paneli.py").run()
+    at.button(key="seed_sample_incidents_btn").click().run()
+    assert not at.exception
+
+    priority_df = at.dataframe[0].value
+    assert "risk_score" in priority_df.columns
+    assert "priority_level" in priority_df.columns
+    assert (priority_df["risk_score"] > 0).all()
+
+    at.toggle(key="show_explainable_risk_panel").set_value(True).run()
+    assert not at.exception
+    assert len(at.metric) == 8
+    assert len(at.echarts_chart) == 3
+    assert len(at.dataframe) == 2
+    assert len(at.warning) == 1
+    assert "sınırlamalar" in at.warning[0].value.lower()
+
+

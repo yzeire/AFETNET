@@ -35,14 +35,14 @@ afetnet/
 ├── app.py                     # Streamlit ana giriş noktası ve st.navigation menüsü
 ├── app_pages/
 │   ├── ana_ekran.py           # Sistem özeti, kapsam sınırı ve modül kartları
-│   ├── ihbar_sistemi.py       # İhbar ekleme, listeleme, detay ve YZ sınıflandırma ekranı (FAZ 03, FAZ 05)
-│   ├── yonetim_paneli.py      # Canlı KPI, dağılım grafikleri, YZ tür uyumu ve öncelikli ihbar paneli (FAZ 04–05)
+│   ├── ihbar_sistemi.py       # İhbar ekleme, listeleme, detay, YZ sınıflandırma ve risk özeti (FAZ 03, 05, 06)
+│   ├── yonetim_paneli.py      # Canlı KPI, grafikler, YZ tür uyumu ve açıklanabilir risk analizi (FAZ 04–06)
 │   ├── uzman_ajanlar.py       # Uzman ajanlar ve onay akışı ekranı (iskelet)
 │   └── harita_simulasyon.py   # Harita ve afet simülasyonu ekranı (iskelet)
 ├── src/
 │   ├── config.py              # Uygulama sabitleri, güvenlik bildirimi ve modül tanımları
-│   ├── db/                    # SQLite veritabanı ve yönetim paneli sorguları (FAZ 03–04)
-│   ├── models/                # Scikit-learn ihbar sınıflandırma modeli (FAZ 05; FAZ 06 risk analizi sırada)
+│   ├── db/                    # SQLite veritabanı, risk puanı kalıcılığı ve yönetim paneli sorguları (FAZ 03–06)
+│   ├── models/                # Scikit-learn sınıflandırma ve açıklanabilir risk modelleri (FAZ 05–06)
 │   ├── agents/                # Uzman ajanlar ve LangGraph koordinasyonu (FAZ 07–11)
 │   └── simulation/            # Harita ve afet simülasyonu bileşenleri (FAZ 12)
 ├── .streamlit/
@@ -51,7 +51,8 @@ afetnet/
 ├── tests/
 │   ├── test_app.py            # Streamlit AppTest arayüz ve sayfa akış testleri
 │   ├── test_classifier.py     # Metin ön işleme ve Scikit-learn sınıflandırma birim testleri (FAZ 05)
-│   └── test_db.py             # SQLite şema, kalıcılık ve yönetim paneli birim testleri
+│   ├── test_db.py             # SQLite şema, kalıcılık ve yönetim paneli birim testleri
+│   └── test_risk_analyzer.py  # Açıklanabilir risk puanlama, öncelik ve sınırlama birim testleri (FAZ 06)
 ├── requirements.txt           # Python bağımlılıkları
 ├── ROADMAP.md                 # 14 fazlık / 12 oturumluk proje yol haritası
 └── GANTT_SEMASI.md            # Çarşamba & Cumartesi çalışma takvimi (Gantt şeması)
@@ -90,5 +91,6 @@ Proje planı [ROADMAP.md](./ROADMAP.md) ve **4 haftalık / 8 oturumluk** (haftad
 - **Tamamlanan (O2 – 12 Aralık 2026):** Tüm modüllerin arayüz tasarımının tamamlanması, SQLite veritabanı bağlantısı ve `incidents` (ihbarlar) tablosu altyapısının kurulması.
 - **Tamamlanan (O3 / FAZ 03 – 16 Aralık 2026):** İhbar ekleme formu, filtreli listeleme, detay inceleme, durum güncelleme ve SQLite kalıcılık testleri.
 - **Tamamlanan (O3 / FAZ 04 – 16 Aralık 2026):** Yönetim paneli canlı KPI metrikleri, afet türü ve aciliyet dağılım grafikleri (`st.echarts_chart`), çoklu filtreler ve öncelikli ihbar listesi.
-- **Tamamlanan (O4 / FAZ 05 – 16 Aralık 2026):** Güvenli örnek ihbar eğitim/test veri seti (`data/sample_incident_texts.csv`), Türkçe metin ön işleme, TF-IDF + LogisticRegression ihbar sınıflandırma pipeline'ı, doğruluk/F1 değerlendirme metrikleri ve İhbar Sistemi / Yönetim Paneli entegrasyonu.
-- **Sıradaki Adım (O4 / FAZ 06 – Kullanıcı Onayı Bekliyor):** Açıklanabilir risk puanlama ve öncelik değerlendirme modülü.
+- **Tamamlanan (O3 / FAZ 05 – 16 Aralık 2026):** Güvenli örnek ihbar eğitim/test veri seti (`data/sample_incident_texts.csv`), Türkçe metin ön işleme, TF-IDF + LogisticRegression ihbar sınıflandırma pipeline'ı, doğruluk/F1 değerlendirme metrikleri ve İhbar Sistemi / Yönetim Paneli entegrasyonu.
+- **Tamamlanan (O4 / FAZ 06 – 19 Aralık 2026):** Etkilenen kişi, ön aciliyet, afet türü ve kritik anahtar kelime faktörlerine dayalı açıklanabilir risk puanlama (`0–100`), `P1–P4` öncelik seviyesi ataması, SQLite `risk_score` kalıcılığı, faktör katkı grafiği/tablosu ve model sınırlamaları arayüzü.
+- **Sıradaki Adım (O5 / FAZ 07–09 – Kullanıcı İzni Bekliyor):** Ekip koordinasyon ajanı, kaynak yönetim ajanı ve Dijkstra tabanlı rota hesaplama ajanı.

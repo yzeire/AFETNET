@@ -1,4 +1,4 @@
-"""Yönetim paneli ekranı – canlı KPI metrikleri, dağılım grafikleri, YZ sınıflandırma ve öncelikli ihbar listesi (FAZ 04–05)."""
+"""Yönetim paneli ekranı – canlı KPI metrikleri, grafikler, YZ sınıflandırma ve açıklanabilir risk analizi (FAZ 04–06)."""
 
 import pandas as pd
 import streamlit as st
@@ -9,14 +9,20 @@ from src.db import (
     TIME_WINDOWS,
     get_dashboard_summary,
     list_priority_incidents,
+    recalculate_all_risk_scores,
     seed_sample_incidents,
 )
-from src.models import classify_incidents_batch
+from src.models import (
+    RISK_MODEL_LIMITATIONS,
+    calculate_incident_risk,
+    classify_incidents_batch,
+    enrich_incidents_with_risk,
+)
 from src.models.streamlit_cache import get_cached_classifier
 
 st.caption(
     "SQLite veritabanındaki afet ihbarlarının canlı KPI özeti, tür/aciliyet dağılımları, "
-    "Scikit-learn afet türü sınıflandırma uyumu ve öncelikli müdahale listesi."
+    "Scikit-learn afet türü sınıflandırması ve faktör bazlı açıklanabilir risk analizi paneli."
 )
 
 
@@ -65,6 +71,8 @@ with st.container(border=True):
 
 selected_time = raw_time_window or "Tüm kayıtlar"
 
+recalculate_all_risk_scores(only_missing=True)
+
 summary = get_dashboard_summary(
     disaster_types=selected_types,
     severities=selected_severities,
@@ -78,11 +86,14 @@ priority_incidents = list_priority_incidents(
 classifier_model = get_cached_classifier()
 eval_metrics = classifier_model.evaluation
 classified_priority = (
-    classify_incidents_batch(priority_incidents, model=classifier_model)
+    enrich_incidents_with_risk(
+        classify_incidents_batch(priority_incidents, model=classifier_model)
+    )
     if priority_incidents
     else []
 )
 matched_type_count = sum(1 for row in classified_priority if row["is_type_match"])
+p1_urgent_count = sum(1 for row in classified_priority if row["priority_code"] == "P1")
 
 if summary["all_incidents_count"] == 0:
     with st.container(border=True):
@@ -169,6 +180,12 @@ with st.container(horizontal=True, vertical_alignment="center"):
         icon=":material/neurology:",
         color="green",
     )
+    if summary["average_risk_score"] is not None:
+        st.badge(
+            f"Ort. risk puanı: {summary['average_risk_score']:.1f}/100 • P1 acil: {p1_urgent_count}",
+            icon=":material/analytics:",
+            color="red" if p1_urgent_count > 0 else "blue",
+        )
     if classified_priority:
         st.badge(
             f"YZ tür uyumu: {matched_type_count}/{len(classified_priority)}",
@@ -272,8 +289,8 @@ with col2.container(border=True, height="stretch"):
 with st.container(border=True):
     with st.container(horizontal=True, vertical_alignment="center"):
         st.subheader("Öncelikli ihbar listesi", icon=":material/fact_check:")
-        st.badge("Sıralama: Aciliyet → Etkilenen kişi → Zaman", icon=":material/sort:", color="orange")
-        st.badge("FAZ 05 YZ tür sınıflandırması entegre", icon=":material/neurology:", color="green")
+        st.badge("Sıralama: Aciliyet → Risk puanı → Etkilenen kişi", icon=":material/sort:", color="orange")
+        st.badge("FAZ 05–06 YZ sınıflandırma ve risk puanı entegre", icon=":material/verified:", color="green")
 
     if not classified_priority:
         st.info(
@@ -292,6 +309,8 @@ with st.container(border=True):
         display_cols = [
             "priority_rank",
             "id",
+            "risk_score",
+            "priority_level",
             "severity",
             "disaster_type",
             "predicted_disaster_type",
@@ -306,13 +325,20 @@ with st.container(border=True):
         st.dataframe(
             priority_df[display_cols],
             alt=(
-                "Aciliyet kademesi ve etkilenen kişi sayısına göre sıralanmış, "
-                "yapay zekâ afet türü tahmini ve güven yüzdesi içeren öncelikli ihbar tablosu"
+                "Aciliyet, açıklanabilir risk puanı ve etkilenen kişi sayısına göre sıralanmış, "
+                "öncelik seviyesi ve yapay zekâ afet türü tahmini içeren ihbar tablosu"
             ),
             hide_index=True,
             column_config={
                 "priority_rank": st.column_config.NumberColumn("Öncelik", format="%d."),
                 "id": st.column_config.NumberColumn("İhbar ID", format="#%d"),
+                "risk_score": st.column_config.ProgressColumn(
+                    "Risk puanı",
+                    format="%.1f / 100",
+                    min_value=0.0,
+                    max_value=100.0,
+                ),
+                "priority_level": "Risk kademesi",
                 "severity": "Aciliyet",
                 "disaster_type": "Kayıtlı tür",
                 "predicted_disaster_type": "YZ tahmini",
@@ -326,11 +352,164 @@ with st.container(border=True):
             },
         )
 
-if st.toggle(
-    "YZ sınıflandırma model performansını ve sınıf metriklerini göster (FAZ 05)",
-    value=False,
-    key="show_ai_classifier_panel",
-):
+with st.container(horizontal=True):
+    show_risk_panel = st.toggle(
+        "Açıklanabilir risk analizi ve model sınırlamalarını göster (FAZ 06)",
+        value=False,
+        key="show_explainable_risk_panel",
+    )
+    show_ai_panel = st.toggle(
+        "YZ sınıflandırma model performansını ve sınıf metriklerini göster (FAZ 05)",
+        value=False,
+        key="show_ai_classifier_panel",
+    )
+
+if show_risk_panel:
+    with st.container(border=True):
+        st.subheader(
+            "Açıklanabilir risk puanı kırılımı ve model sınırlamaları (FAZ 06)",
+            icon=":material/analytics:",
+        )
+        st.caption(
+            "Seçilen ihbarın risk puanını (0–100) oluşturan dört faktörün katkısını, gerekçelerini "
+            "ve karar destek modelinin kapsam/sınırlamalarını şeffaf biçimde inceleyin."
+        )
+
+        if classified_priority:
+            option_map = {
+                row["id"]: (
+                    f"#{row['id']} – {row['title']} "
+                    f"({row['risk_score']:.1f}/100 • {row['priority_level']})"
+                )
+                for row in classified_priority
+            }
+            selected_risk_id = st.selectbox(
+                "Risk açıklaması incelenecek ihbar",
+                options=list(option_map.keys()),
+                format_func=lambda item_id: option_map[item_id],
+                key="risk_inspector_incident_id",
+            )
+            chosen_row = next(
+                (row for row in classified_priority if row["id"] == selected_risk_id),
+                classified_priority[0],
+            )
+            active_assessment = chosen_row["risk_assessment"]
+        else:
+            st.caption("Kayıtlı ihbar olmadığından örnek simülasyon senaryosu üzerinden risk kırılımı gösteriliyor.")
+            active_assessment = calculate_incident_risk(
+                disaster_type="Deprem",
+                severity="Kritik",
+                affected_people=35,
+                title="Örnek simülasyon: Çok katlı binada kolon hasarı ve enkaz riski",
+                description="Şiddetli sarsıntı sonrası mahsur kalan vatandaşlar için acil tahliye desteği.",
+            )
+
+        with st.grid(4):
+            st.metric(
+                "Açıklanabilir risk puanı",
+                f"{active_assessment.risk_score:.1f} / 100",
+                border=True,
+                height="stretch",
+            )
+            st.metric(
+                "Atanan öncelik seviyesi",
+                active_assessment.priority_level,
+                border=True,
+                height="stretch",
+            )
+            st.metric(
+                "Eşleşen kritik terim",
+                f"{len(active_assessment.matched_keywords)} ifade",
+                border=True,
+                height="stretch",
+            )
+            st.metric(
+                "Karar uygulama sınırı",
+                "İnsan onayı şart",
+                border=True,
+                height="stretch",
+            )
+
+        st.info(
+            active_assessment.summary_explanation,
+            title="Risk puanı özet gerekçesi",
+            icon=":material/lightbulb:",
+        )
+
+        factor_rows = [
+            {
+                "Faktör": factor.factor_label,
+                "Katkı puanı": factor.score,
+                "Maks. tavan": factor.max_score,
+                "Puandaki pay (%)": factor.share_pct,
+                "Açıklama / gerekçe": factor.rationale,
+            }
+            for factor in active_assessment.factors
+        ]
+        factor_df = pd.DataFrame(factor_rows)
+
+        chart_col, table_col = st.columns([1, 1.35])
+        with chart_col:
+            st.markdown("**Faktör katkı ve maksimum tavan karşılaştırması**")
+            dominant_factor = max(active_assessment.factors, key=lambda item: item.score)
+            st.echarts_chart(
+                {
+                    "legend": {"top": 0},
+                    "tooltip": {"trigger": "axis"},
+                    "grid": {"left": "4%", "right": "6%", "bottom": "4%", "top": 38, "containLabel": True},
+                    "dataset": {"source": factor_df[["Faktör", "Katkı puanı", "Maks. tavan"]]},
+                    "xAxis": {"type": "value", "max": 40},
+                    "yAxis": {"type": "category"},
+                    "series": [
+                        {
+                            "type": "bar",
+                            "name": "Katkı puanı",
+                            "encode": {"x": "Katkı puanı", "y": "Faktör"},
+                            "label": {"show": True, "position": "right"},
+                        },
+                        {
+                            "type": "bar",
+                            "name": "Maks. tavan",
+                            "encode": {"x": "Maks. tavan", "y": "Faktör"},
+                        },
+                    ],
+                },
+                height=220,
+                key="risk_factor_contributions_chart",
+                alt=(
+                    f"Risk puanını oluşturan faktörlerin katkıları; en yüksek katkı "
+                    f"{dominant_factor.score:.1f} puan ile {dominant_factor.factor_label} bileşeninde"
+                ),
+            )
+
+        with table_col:
+            st.markdown("**Faktör bazlı şeffaf gerekçe tablosu**")
+            st.dataframe(
+                factor_df,
+                alt="Her risk faktörünün puana katkısını, maksimum tavanını, yüzdesel payını ve gerekçesini gösteren tablo",
+                hide_index=True,
+                column_config={
+                    "Faktör": "Risk faktörü",
+                    "Katkı puanı": st.column_config.NumberColumn("Katkı", format="+%.1f"),
+                    "Maks. tavan": st.column_config.NumberColumn("Tavan", format="%.0f"),
+                    "Puandaki pay (%)": st.column_config.NumberColumn("Pay (%)", format="%.1f%%"),
+                    "Açıklama / gerekçe": "Açıklama ve gerekçe",
+                },
+            )
+
+        if active_assessment.matched_keywords:
+            st.caption(
+                f"Tespit edilen kritik anahtar ifadeler: `{', '.join(active_assessment.matched_keywords)}`"
+            )
+
+        limitations_md = "\n".join(f"- {item}" for item in RISK_MODEL_LIMITATIONS)
+        st.warning(
+            f"Aşağıdaki sınırlamalar tüm risk puanı değerlendirmelerinde dikkate alınmalıdır:\n{limitations_md}",
+            title="Model sınırlamaları ve insan onayı zorunluluğu",
+            icon=":material/policy:",
+        )
+
+if show_ai_panel:
     with st.container(border=True):
         st.subheader(
             "İhbar sınıflandırma yapay zekâsı değerlendirme özeti (FAZ 05)",
@@ -398,10 +577,3 @@ if st.toggle(
                 alt="Test veri setindeki gerçek afet türleri ile modelin tahmin ettiği afet türlerini karşılaştıran karışıklık matrisi",
                 hide_index=True,
             )
-
-with st.expander("Açıklanabilir risk analizi yol haritası (FAZ 06 – onay bekliyor)", icon=":material/policy:"):
-    st.caption(
-        "FAZ 05 kapsamında Scikit-learn tabanlı ihbar metni sınıflandırma modeli aktif hale getirilmiştir. "
-        "Bir sonraki aşama olan FAZ 06'da (kullanıcı onayı sonrası) her faktörün ağırlığını ve model "
-        "sınırlamalarını şeffaf biçimde gösteren açıklanabilir risk puanlaması eklenecektir."
-    )

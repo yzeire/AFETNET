@@ -1,4 +1,4 @@
-"""AFETNET SQLite veritabanı bağlantısı, ihbar işlemleri ve yönetim paneli sorguları (FAZ 03–04)."""
+"""AFETNET SQLite veritabanı bağlantısı, ihbar işlemleri ve yönetim paneli sorguları (FAZ 03–06)."""
 
 from __future__ import annotations
 
@@ -6,6 +6,8 @@ from collections.abc import Sequence
 import sqlite3
 from pathlib import Path
 from typing import Any
+
+from src.models.risk_analyzer import calculate_incident_risk
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "afetnet.db"
 
@@ -145,9 +147,10 @@ def create_incident(
     latitude: float | None = None,
     longitude: float | None = None,
     status: str = "Yeni",
+    risk_score: float | None = None,
     db_path: Path | str | None = None,
 ) -> int:
-    """Yeni bir afet ihbarını SQLite `incidents` tablosuna ekler ve kayıt ID'sini döndürür."""
+    """Yeni bir afet ihbarını açıklanabilir risk puanıyla birlikte SQLite `incidents` tablosuna ekler."""
     clean_title = title.strip()
     clean_location = location.strip()
     clean_description = description.strip()
@@ -167,15 +170,29 @@ def create_incident(
     if affected_people < 0:
         raise ValueError("Etkilenen kişi sayısı negatif olamaz.")
 
+    resolved_risk_score = (
+        round(float(risk_score), 1)
+        if risk_score is not None
+        else calculate_incident_risk(
+            disaster_type=disaster_type,
+            severity=severity,
+            affected_people=int(affected_people),
+            title=clean_title,
+            description=clean_description,
+        ).risk_score
+    )
+    if not 0.0 <= resolved_risk_score <= 100.0:
+        raise ValueError("Risk puanı 0 ile 100 arasında olmalıdır.")
+
     target = init_db(db_path)
     with get_connection(target) as conn:
         cursor = conn.execute(
             """
             INSERT INTO incidents (
                 title, disaster_type, location, latitude, longitude,
-                affected_people, severity, description, status
+                affected_people, severity, description, status, risk_score
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
             """,
             (
                 clean_title,
@@ -187,6 +204,7 @@ def create_incident(
                 severity,
                 clean_description,
                 status,
+                resolved_risk_score,
             ),
         )
         conn.commit()
@@ -234,6 +252,68 @@ def update_incident_status(
         )
         conn.commit()
         return cursor.rowcount > 0
+
+
+def update_incident_risk_score(
+    incident_id: int,
+    risk_score: float,
+    db_path: Path | str | None = None,
+) -> bool:
+    """Verilen ID'li ihbarın `risk_score` alanını günceller; kayıt bulunduysa `True` döndürür."""
+    score_val = round(float(risk_score), 1)
+    if not 0.0 <= score_val <= 100.0:
+        raise ValueError("Risk puanı 0 ile 100 arasında olmalıdır.")
+
+    target = init_db(db_path)
+    with get_connection(target) as conn:
+        cursor = conn.execute(
+            """
+            UPDATE incidents
+            SET risk_score = ?, updated_at = datetime('now')
+            WHERE id = ?;
+            """,
+            (score_val, int(incident_id)),
+        )
+        conn.commit()
+        return cursor.rowcount > 0
+
+
+def recalculate_all_risk_scores(
+    db_path: Path | str | None = None,
+    only_missing: bool = False,
+) -> int:
+    """Veritabanındaki ihbarların risk puanlarını açıklanabilir modele göre hesaplayıp günceller."""
+    target = init_db(db_path)
+    where_clause = "WHERE risk_score IS NULL" if only_missing else ""
+    with get_connection(target) as conn:
+        rows = conn.execute(
+            f"""
+            SELECT id, title, disaster_type, affected_people, severity, description
+            FROM incidents
+            {where_clause};
+            """
+        ).fetchall()
+
+        updated_count = 0
+        for row in rows:
+            assessment = calculate_incident_risk(
+                disaster_type=row["disaster_type"],
+                severity=row["severity"],
+                affected_people=int(row["affected_people"]),
+                title=row["title"],
+                description=row["description"],
+            )
+            conn.execute(
+                """
+                UPDATE incidents
+                SET risk_score = ?, updated_at = datetime('now')
+                WHERE id = ?;
+                """,
+                (assessment.risk_score, int(row["id"])),
+            )
+            updated_count += 1
+        conn.commit()
+    return updated_count
 
 
 def list_incidents(

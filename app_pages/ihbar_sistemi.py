@@ -1,4 +1,4 @@
-"""İhbar sistemi ekranı – ihbar ekleme, listeleme, detay ve YZ metin sınıflandırma (FAZ 03 & FAZ 05)."""
+"""İhbar sistemi ekranı – ihbar ekleme, listeleme, detay, YZ sınıflandırma ve risk özeti (FAZ 03, 05, 06)."""
 
 import pandas as pd
 import streamlit as st
@@ -12,17 +12,24 @@ from src.db import (
     get_incident_by_id,
     get_incidents_schema,
     list_incidents,
+    recalculate_all_risk_scores,
     update_incident_status,
 )
 from src.db import database as db_module
-from src.models import combine_incident_text, predict_incident_type
+from src.models import (
+    assess_incident_record,
+    calculate_incident_risk,
+    combine_incident_text,
+    predict_incident_type,
+)
 from src.models.streamlit_cache import get_cached_classifier
 
 st.caption(
-    "Deprem, sel ve yangın kategorilerinde örnek afet ihbarı kayıt, detay inceleme ve "
-    "Scikit-learn tabanlı otomatik afet türü sınıflandırma alanı."
+    "Deprem, sel ve yangın kategorilerinde örnek afet ihbarı kayıt, detay inceleme, "
+    "Scikit-learn afet türü sınıflandırması ve açıklanabilir risk puanı özeti alanı."
 )
 
+recalculate_all_risk_scores(only_missing=True)
 db_connected, total_incidents = check_db_connection()
 classifier_model = get_cached_classifier()
 eval_summary = classifier_model.evaluation
@@ -39,6 +46,7 @@ with st.container(horizontal=True, vertical_alignment="center"):
         icon=":material/neurology:",
         color="green",
     )
+    st.badge("Açıklanabilir risk puanı aktif (FAZ 06)", icon=":material/shield_with_heart:", color="orange")
 
 tab_ops, tab_ai, tab_schema = st.tabs(
     [
@@ -53,7 +61,7 @@ with tab_ops:
 
     with form_col.container(border=True, height="stretch"):
         st.subheader("Yeni ihbar ekle", icon=":material/edit:")
-        st.caption("Güvenli örnek/simülasyon ihbarlarını SQLite veritabanına kaydedin ve YZ tür tahminini görün.")
+        st.caption("Güvenli örnek/simülasyon ihbarlarını SQLite veritabanına kaydedin; YZ tür tahmini ve risk puanını görün.")
 
         with st.form("incident_create_form", clear_on_submit=True):
             title = st.text_input(
@@ -123,6 +131,16 @@ with tab_ops:
                     else manual_type
                 )
 
+                risk_preview = None
+                if title.strip() and description.strip() and int(affected_people) >= 0:
+                    risk_preview = calculate_incident_risk(
+                        disaster_type=final_type,
+                        severity=severity,
+                        affected_people=int(affected_people),
+                        title=title,
+                        description=description,
+                    )
+
                 new_id = create_incident(
                     title=title,
                     disaster_type=final_type,
@@ -130,12 +148,14 @@ with tab_ops:
                     affected_people=int(affected_people),
                     severity=severity,
                     description=description,
+                    risk_score=risk_preview.risk_score if risk_preview is not None else None,
                 )
-                if ai_prediction is not None:
+                if ai_prediction is not None and risk_preview is not None:
                     st.success(
                         f"İhbar #{new_id} SQLite veritabanına kaydedildi. "
                         f"Kayıt türü: {final_type} • YZ tahmini: {ai_prediction.predicted_type} "
-                        f"(%{ai_prediction.confidence * 100:.0f} güven).",
+                        f"(%{ai_prediction.confidence * 100:.0f} güven) • "
+                        f"Risk puanı: {risk_preview.risk_score:.1f}/100 ({risk_preview.priority_level}).",
                         icon=":material/check_circle:",
                     )
                     if not use_ai_type and ai_prediction.predicted_type != manual_type:
@@ -193,12 +213,13 @@ with tab_ops:
                 "location",
                 "affected_people",
                 "severity",
+                "risk_score",
                 "status",
                 "created_at",
             ]
             st.dataframe(
                 df[display_columns],
-                alt="SQLite veritabanındaki kayıtlı afet ihbarları tablosu",
+                alt="SQLite veritabanındaki kayıtlı afet ihbarları ve hesaplanan risk puanları tablosu",
                 hide_index=True,
                 column_config={
                     "id": st.column_config.NumberColumn("ID", format="#%d"),
@@ -207,6 +228,7 @@ with tab_ops:
                     "location": "Konum",
                     "affected_people": st.column_config.NumberColumn("Etkilenen kişi", format="%d"),
                     "severity": "Aciliyet",
+                    "risk_score": st.column_config.NumberColumn("Risk puanı", format="%.1f / 100"),
                     "status": "Durum",
                     "created_at": "Oluşturulma (UTC)",
                 },
@@ -230,14 +252,27 @@ with tab_ops:
                     combine_incident_text(detail["title"], detail["description"]),
                     model=classifier_model,
                 )
+                detail_risk = assess_incident_record(detail)
                 is_match = detail_pred.predicted_type == detail["disaster_type"]
                 alignment_text = "Kayıt türüyle uyumlu" if is_match else "Tür incelemesi önerilir"
+                risk_badge_color = (
+                    "red"
+                    if detail_risk.priority_code == "P1"
+                    else "orange"
+                    if detail_risk.priority_code == "P2"
+                    else "blue"
+                )
 
                 with st.container(border=True):
                     with st.container(horizontal=True, vertical_alignment="center"):
                         st.badge(detail["disaster_type"], color="red")
                         st.badge(f"Aciliyet: {detail['severity']}", color="orange")
                         st.badge(f"Durum: {detail['status']}", color="blue")
+                        st.badge(
+                            f"Risk: {detail_risk.risk_score:.1f}/100 ({detail_risk.priority_level})",
+                            icon=":material/analytics:",
+                            color=risk_badge_color,
+                        )
                         st.badge(
                             f"YZ tahmini: {detail_pred.predicted_type} (%{detail_pred.confidence * 100:.0f}) • {alignment_text}",
                             icon=":material/neurology:",
@@ -250,6 +285,11 @@ with tab_ops:
                         f"Kayıt: {detail['created_at']}"
                     )
                     st.markdown(detail["description"])
+                    factor_parts = " • ".join(
+                        f"{factor.factor_label}: +{factor.score:.1f}/{factor.max_score:.0f}"
+                        for factor in detail_risk.factors
+                    )
+                    st.caption(f"Açıklanabilir risk kırılımı (FAZ 06): {factor_parts}")
                     if detail_pred.top_terms:
                         st.caption(
                             f"YZ sınıflandırmasında öne çıkan terimler: `{', '.join(detail_pred.top_terms)}`"

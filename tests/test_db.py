@@ -16,7 +16,9 @@ from src.db import (
     init_db,
     list_incidents,
     list_priority_incidents,
+    recalculate_all_risk_scores,
     seed_sample_incidents,
+    update_incident_risk_score,
     update_incident_status,
 )
 
@@ -259,3 +261,47 @@ def test_seed_sample_incidents_is_idempotent(tmp_path: Path) -> None:
     assert inserted_first == len(SAMPLE_SIMULATION_INCIDENTS)
     assert inserted_second == 0
     assert len(list_incidents(db_path=db_path)) == len(SAMPLE_SIMULATION_INCIDENTS)
+
+
+def test_sqlite_risk_score_persistence_and_backfill(tmp_path: Path) -> None:
+    """Yeni ihbarlarda `risk_score` kaydını, manuel güncellemeyi ve eksik puan tamamlamayı doğrular."""
+    db_path = tmp_path / "afetnet_risk.db"
+    inc_id = create_incident(
+        title="Bayraklı binada enkaz ve kolon hasarı",
+        disaster_type="Deprem",
+        location="İzmir / Bayraklı",
+        affected_people=40,
+        severity="Kritik",
+        description="Mahsur kalanlar için arama kurtarma gerekli.",
+        db_path=db_path,
+    )
+    saved = get_incident_by_id(inc_id, db_path=db_path)
+    assert saved is not None
+    assert saved["risk_score"] is not None
+    assert saved["risk_score"] >= 80.0
+
+    assert update_incident_risk_score(inc_id, 72.5, db_path=db_path) is True
+    updated = get_incident_by_id(inc_id, db_path=db_path)
+    assert updated is not None
+    assert updated["risk_score"] == 72.5
+
+    with pytest.raises(ValueError, match="0 ile 100"):
+        update_incident_risk_score(inc_id, 120.0, db_path=db_path)
+
+    # Ham SQL ile risk_score=NULL eski kayıt ekleyip backfill fonksiyonunu doğrulayalım
+    with get_connection(db_path) as conn:
+        conn.execute(
+            """
+            INSERT INTO incidents (title, disaster_type, location, affected_people, severity, description, risk_score)
+            VALUES (?, ?, ?, ?, ?, ?, NULL);
+            """,
+            ("Eski kayıt su baskını", "Sel", "İzmir / Konak", 15, "Yüksek", "Alt geçit su altında."),
+        )
+        conn.commit()
+
+    backfilled = recalculate_all_risk_scores(db_path=db_path, only_missing=True)
+    assert backfilled == 1
+    summary = get_dashboard_summary(db_path=db_path)
+    assert summary["scored_count"] == 2
+    assert summary["average_risk_score"] is not None
+

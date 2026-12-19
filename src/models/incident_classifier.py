@@ -21,7 +21,7 @@ from sklearn.metrics import (
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import FeatureUnion, Pipeline
 
-from src.db.database import INCIDENT_TYPES
+INCIDENT_TYPES: tuple[str, ...] = ("Deprem", "Sel", "Yangın")
 
 DEFAULT_DATASET_PATH = Path(__file__).resolve().parents[2] / "data" / "sample_incident_texts.csv"
 

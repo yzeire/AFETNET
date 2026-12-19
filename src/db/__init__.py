@@ -17,8 +17,10 @@ from src.db.database import (
     init_db,
     list_incidents,
     list_priority_incidents,
+    recalculate_all_risk_scores,
     resolve_db_path,
     seed_sample_incidents,
+    update_incident_risk_score,
     update_incident_status,
 )
 
@@ -39,7 +41,9 @@ __all__ = [
     "init_db",
     "list_incidents",
     "list_priority_incidents",
+    "recalculate_all_risk_scores",
     "resolve_db_path",
     "seed_sample_incidents",
+    "update_incident_risk_score",
     "update_incident_status",
 ]

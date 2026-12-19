@@ -1,4 +1,4 @@
-"""AFETNET Streamlit ana giriş noktası (FAZ 01 – FAZ 05)."""
+"""AFETNET Streamlit ana giriş noktası (FAZ 01 – FAZ 06)."""
 
 import streamlit as st
 
