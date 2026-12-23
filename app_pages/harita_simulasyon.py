@@ -6,17 +6,15 @@ import pandas as pd
 import streamlit as st
 
 from src.agents import (
-    FieldTeam,
-    ResourceDepot,
-    RoadNode,
-    RoadSegment,
     RoutePlan,
-    load_field_teams,
-    load_resource_depots,
-    load_road_network,
     plan_route_for_incident,
 )
 from src.db import list_priority_incidents, seed_sample_incidents
+from src.models.streamlit_cache import (
+    get_cached_field_teams,
+    get_cached_resource_depots,
+    get_cached_road_network,
+)
 from src.simulation import (
     INTENSITY_LABELS,
     IZMIR_CENTER,
@@ -28,20 +26,6 @@ from src.simulation import (
     render_map_html,
     run_disaster_simulation,
 )
-
-
-@st.cache_data(ttl=300)
-def _get_cached_map_assets() -> tuple[
-    tuple[FieldTeam, ...],
-    tuple[ResourceDepot, ...],
-    tuple[RoadNode, ...],
-    tuple[RoadSegment, ...],
-]:
-    """Harita katmanları için örnek ekip, depo ve yol ağı verilerini önbellekler."""
-    teams = load_field_teams()
-    depots = load_resource_depots()
-    road_nodes, road_segments = load_road_network()
-    return teams, depots, road_nodes, road_segments
 
 
 st.caption(
@@ -56,7 +40,9 @@ st.warning(
     icon=":material/shield:",
 )
 
-teams, depots, road_nodes, road_segments = _get_cached_map_assets()
+teams = get_cached_field_teams()
+depots = get_cached_resource_depots()
+road_nodes, road_segments = get_cached_road_network()
 db_incidents = list_priority_incidents(limit=100)
 
 if "active_simulation_result" not in st.session_state:
@@ -75,21 +61,29 @@ kpi_cols = st.columns(4)
 kpi_cols[0].metric(
     "Kayıtlı ihbar",
     value=f"{len(db_incidents)}",
+    border=True,
+    height="stretch",
     help="SQLite veritabanında kayıtlı öncelikli ihbar sayısı.",
 )
 kpi_cols[1].metric(
     "Aktif simülasyon ihbarı",
     value=f"{sim_incident_count}",
+    border=True,
+    height="stretch",
     help="Çalıştırılan deprem/sel/yangın senaryosunda üretilen sentetik ihbar sayısı.",
 )
 kpi_cols[2].metric(
     "Müsait saha ekibi / aktif depo",
     value=f"{available_teams_count} / {active_depots_count}",
+    border=True,
+    height="stretch",
     help="Örnek veri setindeki müsait saha ekibi ve sevkiyata açık stok deposu sayısı.",
 )
 kpi_cols[3].metric(
     "Kapalı yol segmenti",
     value=f"{default_closed_count + extra_closed_count}",
+    border=True,
+    height="stretch",
     help="Yol ağındaki varsayılan kapalı yollar ile aktif senaryoda kapanan segmentlerin toplamı.",
 )
 
@@ -211,6 +205,14 @@ with map_col.container(border=True, height="stretch"):
         key="map_data_source",
     )
     resolved_source = str(selected_source) if selected_source else default_source
+
+    if resolved_source == "Aktif simülasyon" and active_sim is None:
+        st.info(
+            "Henüz aktif bir afet simülasyonu başlatılmadı. Sağ panelden Deprem, Sel veya Yangın "
+            "senaryosu seçip **Simülasyonu başlat** düğmesine basabilirsiniz.",
+            title="Aktif simülasyon katmanı yok",
+            icon=":material/info:",
+        )
 
     # Seçilen kaynağa göre haritada gösterilecek ihbarları ve rota planını belirle
     map_incidents: list[dict[str, object]] = []

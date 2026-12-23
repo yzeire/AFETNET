@@ -169,6 +169,10 @@ def create_incident(
         raise ValueError(f"Geçersiz durum: {status}")
     if affected_people < 0:
         raise ValueError("Etkilenen kişi sayısı negatif olamaz.")
+    if latitude is not None and not -90.0 <= float(latitude) <= 90.0:
+        raise ValueError("Enlem (latitude) -90 ile 90 arasında olmalıdır.")
+    if longitude is not None and not -180.0 <= float(longitude) <= 180.0:
+        raise ValueError("Boylam (longitude) -180 ile 180 arasında olmalıdır.")
 
     resolved_risk_score = (
         round(float(risk_score), 1)
@@ -323,6 +327,8 @@ def list_incidents(
     limit: int = 100,
 ) -> list[dict[str, Any]]:
     """`incidents` tablosundaki ihbarları en yeniden eskiye sıralı olarak döndürür."""
+    if int(limit) < 1:
+        raise ValueError("Kayıt sınırı (limit) en az 1 olmalıdır.")
     target = init_db(db_path)
     clauses: list[str] = []
     params: list[Any] = []
@@ -395,6 +401,8 @@ def list_priority_incidents(
     limit: int = 100,
 ) -> list[dict[str, Any]]:
     """İhbarları aciliyet seviyesi, risk puanı ve etkilenen kişi sayısına göre öncelik sırasıyla döndürür."""
+    if int(limit) < 1:
+        raise ValueError("Kayıt sınırı (limit) en az 1 olmalıdır.")
     target = init_db(db_path)
     where_sql, params = _build_dashboard_filter_sql(
         disaster_types=disaster_types,

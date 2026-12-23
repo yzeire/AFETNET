@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 APP_NAME = "AFETNET"
-APP_VERSION = "0.12.0-o7"
+APP_VERSION = "0.13.0-o8"
 APP_SUBTITLE = "Yapay zekâ destekli afet yönetimi ve karar destek prototipi"
 
 SAFETY_NOTICE_TITLE = "Simülasyon ve karar destek kapsam sınırı"

@@ -67,6 +67,7 @@ with tab_ops:
             title = st.text_input(
                 "İhbar başlığı",
                 placeholder="Örn. Bornova merkezde yapısal hasar ihbarı",
+                max_chars=160,
                 key="incident_title",
             )
             disaster_type = st.segmented_control(
@@ -83,6 +84,7 @@ with tab_ops:
             location = st.text_input(
                 "Konum / ilçe",
                 placeholder="Örn. İzmir / Bornova",
+                max_chars=120,
                 key="incident_location",
             )
             num_col, sev_col = st.columns(2)
@@ -105,6 +107,7 @@ with tab_ops:
                 "İhbar açıklaması",
                 placeholder="Olay özeti, erişim durumu ve gözlemlenen riskler...",
                 height=110,
+                max_chars=1000,
                 key="incident_description",
             )
             submitted = st.form_submit_button(
@@ -248,12 +251,15 @@ with tab_ops:
 
             detail = get_incident_by_id(selected_id) if selected_id is not None else None
             if detail is not None:
-                detail_pred = predict_incident_type(
-                    combine_incident_text(detail["title"], detail["description"]),
-                    model=classifier_model,
-                )
+                try:
+                    detail_pred = predict_incident_type(
+                        combine_incident_text(detail["title"], detail["description"]),
+                        model=classifier_model,
+                    )
+                except ValueError:
+                    detail_pred = None
                 detail_risk = assess_incident_record(detail)
-                is_match = detail_pred.predicted_type == detail["disaster_type"]
+                is_match = detail_pred is not None and detail_pred.predicted_type == detail["disaster_type"]
                 alignment_text = "Kayıt türüyle uyumlu" if is_match else "Tür incelemesi önerilir"
                 risk_badge_color = (
                     "red"
@@ -273,11 +279,18 @@ with tab_ops:
                             icon=":material/analytics:",
                             color=risk_badge_color,
                         )
-                        st.badge(
-                            f"YZ tahmini: {detail_pred.predicted_type} (%{detail_pred.confidence * 100:.0f}) • {alignment_text}",
-                            icon=":material/neurology:",
-                            color="green" if is_match else "orange",
-                        )
+                        if detail_pred is not None:
+                            st.badge(
+                                f"YZ tahmini: {detail_pred.predicted_type} (%{detail_pred.confidence * 100:.0f}) • {alignment_text}",
+                                icon=":material/neurology:",
+                                color="green" if is_match else "orange",
+                            )
+                        else:
+                            st.badge(
+                                "YZ tahmini: Anlamlı metin yetersiz",
+                                icon=":material/neurology:",
+                                color="gray",
+                            )
                     st.markdown(f"**{detail['title']}**")
                     st.caption(
                         f"Konum: {detail['location']} • "
@@ -290,7 +303,7 @@ with tab_ops:
                         for factor in detail_risk.factors
                     )
                     st.caption(f"Açıklanabilir risk kırılımı (FAZ 06): {factor_parts}")
-                    if detail_pred.top_terms:
+                    if detail_pred is not None and detail_pred.top_terms:
                         st.caption(
                             f"YZ sınıflandırmasında öne çıkan terimler: `{', '.join(detail_pred.top_terms)}`"
                         )
@@ -332,6 +345,7 @@ with tab_ai:
                 "Sınıflandırılacak örnek ihbar metni",
                 value=default_sample_text,
                 height=140,
+                max_chars=1000,
                 key="ai_classify_text_input",
             )
             classify_submitted = st.form_submit_button(

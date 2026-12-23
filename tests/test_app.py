@@ -445,6 +445,94 @@ def test_harita_simulasyon_folium_and_disaster_scenarios_faz12(tmp_path, monkeyp
     assert at.session_state["active_simulation_result"] is None
 
 
+def test_e2e_full_user_journey_and_edge_cases_faz13(tmp_path, monkeypatch) -> None:
+    """Uçtan uca kullanıcı yolculuğunu (ihbar -> panel -> LangGraph onay -> harita) ve kenar durumları doğrular."""
+    from src.db import list_incidents
+
+    temp_db = tmp_path / "apptest_faz13_e2e.db"
+    monkeypatch.setattr("src.db.database.DEFAULT_DB_PATH", temp_db)
+
+    at = AppTest.from_file(APP_PATH, default_timeout=30).run()
+    assert not at.exception
+    assert at.title[0].value == "AFETNET ana ekran"
+
+    # 1. İhbar sistemi: boş form gönderimi hata mesajı göstermeli, ardından geçerli kayıt eklenmeli
+    at.switch_page("app_pages/ihbar_sistemi.py").run()
+    assert not at.exception
+    at.form_submit_button[0].click().run()
+    assert not at.exception
+    assert any("boş olamaz" in err.value.lower() for err in at.error)
+
+    at.text_input(key="incident_title").set_value("Bornova merkezde yapısal çatlak ihbarı")
+    at.text_input(key="incident_location").set_value("İzmir / Bornova")
+    at.number_input(key="incident_affected_people").set_value(20)
+    at.text_area(key="incident_description").set_value(
+        "Şiddetli sarsıntı sonrası bina girişinde hasar ve tahliye ihtiyacı."
+    )
+    at.form_submit_button[0].click().run()
+    assert not at.exception
+    assert len(list_incidents(db_path=temp_db)) == 1
+
+    # 2. Yönetim paneli: kayıt görünür, tüm filtreler kaldırıldığında sıfır kayıt güvenle gösterilir
+    at.switch_page("app_pages/yonetim_paneli.py").run()
+    assert not at.exception
+    assert at.metric[0].value == "1"
+    at.pills(key="dashboard_type_filter").set_value([]).run()
+    assert not at.exception
+    assert at.metric[0].value == "0"
+    at.button(key="reset_dashboard_filters").click().run()
+    assert not at.exception
+    assert at.metric[0].value == "1"
+
+    # 3. Uzman ajanlar: LangGraph koordinasyon akışını başlat ve onayla
+    at.switch_page("app_pages/uzman_ajanlar.py").run()
+    assert not at.exception
+    at.button(key="lg_start_workflow_btn").click().run()
+    assert not at.exception
+    assert at.session_state["langgraph_workflow_result"].awaiting_human_approval is True
+    at.button(key="lg_approve_btn").click().run()
+    assert not at.exception
+    assert at.session_state["langgraph_workflow_result"].workflow_status == "Onaylandı"
+
+    # 4. Harita ve simülasyon: aktif simülasyon yokken 'Aktif simülasyon' seçimi bilgi uyarısı vermeli
+    at.switch_page("app_pages/harita_simulasyon.py").run()
+    assert not at.exception
+    assert at.metric[0].value == "1"
+    at.segmented_control(key="map_data_source").set_value("Aktif simülasyon").run()
+    assert not at.exception
+    assert any("simülasyon" in msg.value.lower() for msg in at.info)
+
+
+def test_non_classifiable_incident_text_does_not_crash_ui_faz13(tmp_path, monkeypatch) -> None:
+    """Sayı/noktalama ağırlıklı sınıflandırılamayan ihbar metinlerinin arayüzü çökertmediğini doğrular."""
+    from src.db import create_incident
+
+    temp_db = tmp_path / "apptest_faz13_non_classifiable.db"
+    monkeypatch.setattr("src.db.database.DEFAULT_DB_PATH", temp_db)
+
+    create_incident(
+        title="12345",
+        disaster_type="Deprem",
+        location="İzmir / Konak",
+        affected_people=4,
+        severity="Orta",
+        description="--- ve ile ---",
+        db_path=temp_db,
+    )
+
+    at = AppTest.from_file(APP_PATH, default_timeout=30).run()
+    assert not at.exception
+
+    at.switch_page("app_pages/ihbar_sistemi.py").run()
+    assert not at.exception
+
+    at.switch_page("app_pages/yonetim_paneli.py").run()
+    assert not at.exception
+    priority_df = at.dataframe[0].value
+    assert priority_df.iloc[0]["predicted_disaster_type"] == "Belirsiz"
+
+
+
 
 
 

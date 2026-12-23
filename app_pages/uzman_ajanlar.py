@@ -12,39 +12,19 @@ from src.agents import (
     RESOURCE_AGENT_LIMITATIONS,
     ROUTE_AGENT_LIMITATIONS,
     TEAM_AGENT_LIMITATIONS,
-    FieldTeam,
-    ResourceDepot,
-    RoadNode,
-    RoadSegment,
     calculate_route,
     create_coordination_workflow,
     forecast_demand_and_trends,
-    load_field_teams,
-    load_resource_depots,
-    load_road_network,
     plan_resources_for_incident,
     recommend_team_for_incident,
     run_full_incident_audit,
 )
 from src.db import list_priority_incidents, seed_sample_incidents, update_incident_status
-
-
-@st.cache_data(ttl=300)
-def _get_cached_field_teams() -> tuple[FieldTeam, ...]:
-    """Örnek saha ekipleri veri setini önbellekleyerek döndürür."""
-    return load_field_teams()
-
-
-@st.cache_data(ttl=300)
-def _get_cached_resource_depots() -> tuple[ResourceDepot, ...]:
-    """Örnek depo ve stok veri setini önbellekleyerek döndürür."""
-    return load_resource_depots()
-
-
-@st.cache_data(ttl=300)
-def _get_cached_road_network() -> tuple[tuple[RoadNode, ...], tuple[RoadSegment, ...]]:
-    """Örnek İzmir yol ağı düğüm ve kenar veri setini önbellekleyerek döndürür."""
-    return load_road_network()
+from src.models.streamlit_cache import (
+    get_cached_field_teams as _get_cached_field_teams,
+    get_cached_resource_depots as _get_cached_resource_depots,
+    get_cached_road_network as _get_cached_road_network,
+)
 
 
 st.caption("Uzman karar destek ajanlarının önerileri ve yetkili insan onayına sunulan operasyon planı.")
@@ -1403,16 +1383,19 @@ with st.container(border=True):
 
         if start_clicked:
             selected_lg_incident = lg_incident_options[lg_selected_label]
-            lg_result = lg_runner.start_workflow(
-                selected_lg_incident,
-                all_incidents=incidents,
-                support_days=int(lg_support_days),
-                horizon_hours=int(lg_horizon_hours),
-                optimization_mode=str(lg_route_mode),
-                closed_edge_ids=lg_closed_ids,
-            )
-            st.session_state["langgraph_workflow_result"] = lg_result
-            st.rerun()
+            try:
+                lg_result = lg_runner.start_workflow(
+                    selected_lg_incident,
+                    all_incidents=incidents,
+                    support_days=int(lg_support_days),
+                    horizon_hours=int(lg_horizon_hours),
+                    optimization_mode=str(lg_route_mode),
+                    closed_edge_ids=lg_closed_ids,
+                )
+                st.session_state["langgraph_workflow_result"] = lg_result
+                st.rerun()
+            except ValueError as exc:
+                st.error(str(exc), icon=":material/error:")
 
         if reset_clicked:
             st.session_state.pop("langgraph_workflow_result", None)
@@ -1563,40 +1546,49 @@ with st.container(border=True):
                         )
 
                     if approve_btn:
-                        updated_res = lg_runner.submit_human_decision(
-                            lg_result.thread_id,
-                            decision="Onayla",
-                            reviewer_name=reviewer_name,
-                            note=decision_note,
-                        )
-                        if sync_db_status and draft.incident_id is not None:
-                            update_incident_status(draft.incident_id, "Onaylandı")
-                        st.session_state["langgraph_workflow_result"] = updated_res
-                        st.rerun()
+                        try:
+                            updated_res = lg_runner.submit_human_decision(
+                                lg_result.thread_id,
+                                decision="Onayla",
+                                reviewer_name=reviewer_name,
+                                note=decision_note,
+                            )
+                            if sync_db_status and draft.incident_id is not None:
+                                update_incident_status(draft.incident_id, "Onaylandı")
+                            st.session_state["langgraph_workflow_result"] = updated_res
+                            st.rerun()
+                        except ValueError as exc:
+                            st.error(str(exc), icon=":material/error:")
 
                     if revise_btn:
-                        updated_res = lg_runner.submit_human_decision(
-                            lg_result.thread_id,
-                            decision="Revizyon İste",
-                            reviewer_name=reviewer_name,
-                            note=decision_note,
-                            support_days=int(lg_support_days),
-                            horizon_hours=int(lg_horizon_hours),
-                            optimization_mode=str(lg_route_mode),
-                            closed_edge_ids=lg_closed_ids,
-                        )
-                        st.session_state["langgraph_workflow_result"] = updated_res
-                        st.rerun()
+                        try:
+                            updated_res = lg_runner.submit_human_decision(
+                                lg_result.thread_id,
+                                decision="Revizyon İste",
+                                reviewer_name=reviewer_name,
+                                note=decision_note,
+                                support_days=int(lg_support_days),
+                                horizon_hours=int(lg_horizon_hours),
+                                optimization_mode=str(lg_route_mode),
+                                closed_edge_ids=lg_closed_ids,
+                            )
+                            st.session_state["langgraph_workflow_result"] = updated_res
+                            st.rerun()
+                        except ValueError as exc:
+                            st.error(str(exc), icon=":material/error:")
 
                     if reject_btn:
-                        updated_res = lg_runner.submit_human_decision(
-                            lg_result.thread_id,
-                            decision="Reddet",
-                            reviewer_name=reviewer_name,
-                            note=decision_note,
-                        )
-                        st.session_state["langgraph_workflow_result"] = updated_res
-                        st.rerun()
+                        try:
+                            updated_res = lg_runner.submit_human_decision(
+                                lg_result.thread_id,
+                                decision="Reddet",
+                                reviewer_name=reviewer_name,
+                                note=decision_note,
+                            )
+                            st.session_state["langgraph_workflow_result"] = updated_res
+                            st.rerun()
+                        except ValueError as exc:
+                            st.error(str(exc), icon=":material/error:")
 
             trace_df = pd.DataFrame(
                 [

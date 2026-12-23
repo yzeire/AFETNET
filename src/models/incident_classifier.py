@@ -399,7 +399,11 @@ def classify_incidents_batch(
     incidents: Sequence[Mapping[str, Any]],
     model: IncidentClassifierModel | None = None,
 ) -> list[dict[str, Any]]:
-    """Kayıtlı ihbar listesini topluca sınıflandırır ve tahmin alanlarıyla zenginleştirir."""
+    """Kayıtlı ihbar listesini topluca sınıflandırır ve tahmin alanlarıyla zenginleştirir.
+
+    Anlamlı Türkçe kelime içermeyen (yalnızca sayı/noktalama veya durak kelimeden oluşan)
+    ihbar metinlerinde akışı kesmek yerine güvenli `"Belirsiz"` yedek değeri üretir.
+    """
     active_model = model if model is not None else get_default_classifier()
     enriched: list[dict[str, Any]] = []
 
@@ -409,11 +413,17 @@ def classify_incidents_batch(
             str(record.get("title", "")),
             str(record.get("description", "")),
         )
-        prediction = predict_incident_type(combined_text, model=active_model)
-        record["predicted_disaster_type"] = prediction.predicted_type
-        record["prediction_confidence"] = prediction.confidence
-        record["is_type_match"] = record.get("disaster_type") == prediction.predicted_type
-        record["top_terms"] = prediction.top_terms
+        try:
+            prediction = predict_incident_type(combined_text, model=active_model)
+            record["predicted_disaster_type"] = prediction.predicted_type
+            record["prediction_confidence"] = prediction.confidence
+            record["is_type_match"] = record.get("disaster_type") == prediction.predicted_type
+            record["top_terms"] = prediction.top_terms
+        except ValueError:
+            record["predicted_disaster_type"] = "Belirsiz"
+            record["prediction_confidence"] = 0.0
+            record["is_type_match"] = False
+            record["top_terms"] = []
         enriched.append(record)
 
     return enriched
