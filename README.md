@@ -38,13 +38,13 @@ afetnet/
 │   ├── ihbar_sistemi.py       # İhbar ekleme, listeleme, detay, YZ sınıflandırma ve risk özeti (FAZ 03, 05, 06)
 │   ├── yonetim_paneli.py      # Canlı KPI, grafikler, YZ tür uyumu ve açıklanabilir risk analizi (FAZ 04–06)
 │   ├── uzman_ajanlar.py       # Ekip (FAZ 07), kaynak (FAZ 08), rota (FAZ 09), tahmin/denetim (FAZ 10) ve LangGraph insan onay akışı (FAZ 11)
-│   └── harita_simulasyon.py   # Harita ve afet simülasyonu ekranı (iskelet)
+│   └── harita_simulasyon.py   # Folium operasyon haritası, katman filtreleri ve deprem/sel/yangın simülasyonları (FAZ 12)
 ├── src/
 │   ├── config.py              # Uygulama sabitleri, güvenlik bildirimi ve modül tanımları
 │   ├── db/                    # SQLite veritabanı, risk puanı kalıcılığı ve yönetim paneli sorguları (FAZ 03–06)
 │   ├── models/                # Scikit-learn sınıflandırma ve açıklanabilir risk modelleri (FAZ 05–06)
 │   ├── agents/                # Ekip (FAZ 07), kaynak (FAZ 08), rota (FAZ 09), tahmin/denetim (FAZ 10) ve LangGraph koordinasyon (FAZ 11)
-│   └── simulation/            # Harita ve afet simülasyonu bileşenleri (FAZ 12)
+│   └── simulation/            # Afet simülasyonu senaryo üreticileri ve Folium harita oluşturucu (FAZ 12)
 ├── .streamlit/
 │   └── config.toml            # Açık/koyu tema ve görsel yapılandırma
 ├── data/                      # Örnek ihbar metinleri, saha ekipleri, depolar, yol ağı ve yerel SQLite DB (FAZ 03, 05, 07–09)
@@ -58,6 +58,7 @@ afetnet/
 │   ├── test_risk_analyzer.py  # Açıklanabilir risk puanlama, öncelik ve sınırlama birim testleri (FAZ 06)
 │   ├── test_resource_manager.py # Kaynak yönetim ajanı ihtiyaç, stok karşılaştırma ve eksik tespit testleri (FAZ 08)
 │   ├── test_route_planner.py  # Dijkstra rota hesaplama, kapalı yol dışlama ve alternatif rota testleri (FAZ 09)
+│   ├── test_simulation.py     # Deprem/sel/yangın simülasyonu ve Folium harita render testleri (FAZ 12)
 │   └── test_team_coordinator.py # Ekip koordinasyon ajanı eşleştirme ve gerekçe birim testleri (FAZ 07)
 ├── requirements.txt           # Python bağımlılıkları
 ├── ROADMAP.md                 # 14 fazlık / 12 oturumluk proje yol haritası
@@ -104,4 +105,5 @@ Proje planı [ROADMAP.md](./ROADMAP.md) ve **4 haftalık / 8 oturumluk** (haftad
 - **Tamamlanan (O5 / FAZ 09 – 23 Aralık 2026):** NetworkX tabanlı örnek İzmir yol ağı grafı (`data/sample_road_network.json`), kapalı yolları dışlayarak Dijkstra algoritmasıyla en kısa/güvenli ana ve alternatif rotaları ve tahmini süreleri hesaplayan rota hesaplama ajanı (`src/agents/route_planner.py`), `Uzman ajanlar` ekran entegrasyonu ve birim/arayüz testleri.
 - **Tamamlanan (O6 / FAZ 10 – 26 Aralık 2026):** Kısa vadeli (6–48 saat) yoğunluk ve kaynak dayanım tahmin ajanı (`src/agents/demand_forecaster.py`), uzman ajan çıktıları arasındaki çelişkileri denetleyen tutarlılık denetim ajanı (`src/agents/audit_agent.py`), `Uzman ajanlar` ekran entegrasyonu ve testler.
 - **Tamamlanan (O6 / FAZ 11 – 26 Aralık 2026):** `langgraph` tabanlı `StateGraph` çoklu ajan koordinasyon akışı (`src/agents/coordinator_graph.py`), `MemorySaver` + `interrupt()` / `Command(resume=...)` zorunlu insan onay kapısı (Onayla / Revizyon İste / Reddet), `Uzman ajanlar` ekran entegrasyonu ve birim/arayüz testleri.
-- **Sıradaki Adım (O7 / FAZ 12 – Kullanıcı İzni Bekliyor):** Folium harita entegrasyonu ve deprem, sel, yangın simülasyonları.
+- **Tamamlanan (O7 / FAZ 12 – 30 Aralık 2026):** `folium` entegrasyonu, deprem/sel/yangın simülasyon senaryo üreticileri (`src/simulation/scenarios.py`), katmanlı Folium operasyon haritası (`src/simulation/map_builder.py`), `Harita ve simülasyon` ekranı ve harita/simülasyon birim ve arayüz testleri.
+- **Sıradaki Adım (O8 / FAZ 13 – Kullanıcı İzni Bekliyor):** Uçtan uca testler, hata giderme ve iyileştirme.

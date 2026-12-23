@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 APP_NAME = "AFETNET"
-APP_VERSION = "0.11.0-o6"
+APP_VERSION = "0.12.0-o7"
 APP_SUBTITLE = "Yapay zekâ destekli afet yönetimi ve karar destek prototipi"
 
 SAFETY_NOTICE_TITLE = "Simülasyon ve karar destek kapsam sınırı"
@@ -65,9 +65,9 @@ SYSTEM_MODULES: tuple[ModuleCard, ...] = (
         title="Harita ve afet simülasyonu",
         phase="FAZ 12",
         icon=":material/map:",
-        status_label="Arayüz hazır",
-        status_color="blue",
-        summary="Folium harita üzerinde ihbar, ekip ve kaynak konumları ile üç afet senaryosu simülasyonu.",
+        status_label="Tamamlandı (FAZ 12)",
+        status_color="green",
+        summary="Folium harita üzerinde ihbar, ekip, depo ve güvenli rota katmanları ile deprem, sel ve yangın simülasyonları aktif.",
         page_path="app_pages/harita_simulasyon.py",
     ),
 )

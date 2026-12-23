@@ -399,6 +399,53 @@ def test_uzman_ajanlar_langgraph_coordination_and_human_approval_faz11(tmp_path,
     assert any("simülasyon koordinasyonu" in msg.value.lower() for msg in at.warning)
 
 
+def test_harita_simulasyon_folium_and_disaster_scenarios_faz12(tmp_path, monkeypatch) -> None:
+    """Harita ve simülasyon sayfasında FAZ 12 Folium harita, katman filtresi ve 3 afet senaryosunu doğrular."""
+    temp_db = tmp_path / "apptest_faz12_map.db"
+    monkeypatch.setattr("src.db.database.DEFAULT_DB_PATH", temp_db)
+
+    at = AppTest.from_file(APP_PATH, default_timeout=30).run()
+    at.switch_page("app_pages/harita_simulasyon.py").run()
+    assert not at.exception
+    assert len(at.metric) == 4
+    assert at.session_state["active_simulation_result"] is None
+
+    # 1. Deprem simülasyonunu şiddet 4 ile başlat
+    at.segmented_control(key="sim_scenario_type").set_value("Deprem").run()
+    at.slider(key="sim_intensity").set_value(4).run()
+    at.button(key="run_simulation_btn").click().run()
+    assert not at.exception
+    sim_eq = at.session_state["active_simulation_result"]
+    assert sim_eq is not None
+    assert sim_eq.disaster_type == "Deprem"
+    assert sim_eq.intensity == 4
+    assert len(at.dataframe) == 2
+
+    # 2. Sel ve Yangın senaryolarını çalıştır
+    at.segmented_control(key="sim_scenario_type").set_value("Sel").run()
+    at.button(key="run_simulation_btn").click().run()
+    assert not at.exception
+    assert at.session_state["active_simulation_result"].disaster_type == "Sel"
+
+    at.segmented_control(key="sim_scenario_type").set_value("Yangın").run()
+    at.button(key="run_simulation_btn").click().run()
+    assert not at.exception
+    assert at.session_state["active_simulation_result"].disaster_type == "Yangın"
+
+    # 3. Harita katmanı filtresi ve sınırlamalar toggle'ı
+    at.pills(key="map_active_layers").set_value(["İhbar noktaları", "Güvenli rotalar"]).run()
+    assert not at.exception
+    at.toggle(key="show_simulation_limitations").set_value(True).run()
+    assert not at.exception
+    assert any("sentetik senaryo verisi" in msg.value.lower() for msg in at.warning)
+
+    # 4. Simülasyonu temizle
+    at.button(key="clear_simulation_btn").click().run()
+    assert not at.exception
+    assert at.session_state["active_simulation_result"] is None
+
+
+
 
 
 
