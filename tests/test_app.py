@@ -306,5 +306,182 @@ def test_uzman_ajanlar_route_planner_dijkstra_and_closed_roads(tmp_path, monkeyp
     assert any("statik simülasyon grafından" in msg.value.lower() for msg in at.warning)
 
 
+def test_uzman_ajanlar_forecast_audit_and_langgraph_approval(tmp_path, monkeypatch) -> None:
+    """FAZ 10 tahmin/denetim görünümü ve FAZ 11 LangGraph insan onay akışını doğrular."""
+    temp_db = tmp_path / "apptest_langgraph.db"
+    monkeypatch.setattr("src.db.database.DEFAULT_DB_PATH", temp_db)
+
+    at = AppTest.from_file(APP_PATH, default_timeout=30).run()
+    at.switch_page("app_pages/uzman_ajanlar.py").run()
+    assert not at.exception
+
+    # Örnek simülasyon ihbarlarını yükle
+    at.button(key="agents_seed_incidents_btn").click().run()
+    assert not at.exception
+
+    # FAZ 10: Tahmin ve denetim görünümüne geç
+    at.segmented_control(key="active_expert_agent_view").set_value("Tahmin ve denetim (FAZ 10)").run()
+    assert not at.exception
+    assert len(at.metric) == 4
+    assert len(at.dataframe) == 2
+
+    # FAZ 11: LangGraph operasyon planı oluştur ve insan onayı ver
+    at.text_input(key="langgraph_operator_note").set_value("Saha amiri teyidi alındı.")
+    at.button(key="langgraph_run_plan_btn").click().run()
+    assert not at.exception
+    assert "langgraph_operation_plan" in at.session_state
+    assert at.session_state["langgraph_operation_plan"].approval_status == "Onay Bekliyor"
+
+    at.button(key="langgraph_approve_btn").click().run()
+    assert not at.exception
+    assert at.session_state["langgraph_operation_plan"].approval_status == "Onaylandı"
+
+    at.button(key="langgraph_revise_btn").click().run()
+    assert not at.exception
+    assert at.session_state["langgraph_operation_plan"].approval_status == "Revizyon İstendi"
 
 
+def test_harita_simulasyon_folium_and_three_scenarios(tmp_path, monkeypatch) -> None:
+    """FAZ 12 Folium harita katmanlarını ve deprem/sel/yangın simülasyon akışını doğrular."""
+    temp_db = tmp_path / "apptest_map_sim.db"
+    monkeypatch.setattr("src.db.database.DEFAULT_DB_PATH", temp_db)
+
+    at = AppTest.from_file(APP_PATH, default_timeout=30).run()
+    at.switch_page("app_pages/harita_simulasyon.py").run()
+    assert not at.exception
+
+    # Deprem simülasyonunu başlat (varsayılan)
+    at.button(key="start_simulation_btn").click().run()
+    assert not at.exception
+    assert "active_simulation" in at.session_state
+    assert at.session_state["active_simulation"].disaster_type == "Deprem"
+    assert len(at.metric) == 4
+    assert len(at.dataframe) == 1
+
+    # Sel senaryosuna geçip şiddeti 4 yap ve çalıştır
+    at.segmented_control(key="sim_disaster_type").set_value("Sel").run()
+    at.slider(key="sim_intensity_slider").set_value(4).run()
+    at.button(key="start_simulation_btn").click().run()
+    assert not at.exception
+    assert at.session_state["active_simulation"].disaster_type == "Sel"
+    assert at.session_state["active_simulation"].intensity == 4
+
+    # Yangın senaryosunu da doğrula ve temizle
+    at.segmented_control(key="sim_disaster_type").set_value("Yangın").run()
+    at.button(key="start_simulation_btn").click().run()
+    assert not at.exception
+    assert at.session_state["active_simulation"].disaster_type == "Yangın"
+
+    at.button(key="clear_simulation_btn").click().run()
+    assert not at.exception
+    assert "active_simulation" not in at.session_state
+
+
+def test_uzman_ajanlar_forecast_audit_and_langgraph_approval(tmp_path, monkeypatch) -> None:
+    """FAZ 10 tahmin/denetim görünümü ve FAZ 11 LangGraph insan onay akışını doğrular."""
+    temp_db = tmp_path / "apptest_langgraph.db"
+    monkeypatch.setattr("src.db.database.DEFAULT_DB_PATH", temp_db)
+
+    at = AppTest.from_file(APP_PATH, default_timeout=30).run()
+    at.switch_page("app_pages/uzman_ajanlar.py").run()
+    assert not at.exception
+
+    # Örnek simülasyon ihbarlarını yükle
+    at.button(key="agents_seed_incidents_btn").click().run()
+    assert not at.exception
+
+    # FAZ 10: Tahmin ve denetim görünümüne geç
+    at.segmented_control(key="active_expert_agent_view").set_value("Tahmin ve denetim (FAZ 10)").run()
+    assert not at.exception
+    assert len(at.metric) == 4
+    assert len(at.dataframe) == 2
+
+    # FAZ 11: LangGraph operasyon planı oluştur ve insan onayı ver
+    at.text_input(key="langgraph_operator_note").set_value("Saha amiri teyidi alındı.")
+    at.button(key="langgraph_run_plan_btn").click().run()
+    assert not at.exception
+    assert "langgraph_operation_plan" in at.session_state
+    assert at.session_state["langgraph_operation_plan"].approval_status == "Onay Bekliyor"
+
+    at.button(key="langgraph_approve_btn").click().run()
+    assert not at.exception
+    assert at.session_state["langgraph_operation_plan"].approval_status == "Onaylandı"
+
+    at.button(key="langgraph_revise_btn").click().run()
+    assert not at.exception
+    assert at.session_state["langgraph_operation_plan"].approval_status == "Revizyon İstendi"
+
+
+def test_harita_simulasyon_folium_and_three_scenarios(tmp_path, monkeypatch) -> None:
+    """FAZ 12 Folium harita katmanlarını ve deprem/sel/yangın simülasyon akışını doğrular."""
+    temp_db = tmp_path / "apptest_map_sim.db"
+    monkeypatch.setattr("src.db.database.DEFAULT_DB_PATH", temp_db)
+
+    at = AppTest.from_file(APP_PATH, default_timeout=30).run()
+    at.switch_page("app_pages/harita_simulasyon.py").run()
+    assert not at.exception
+
+    # Deprem simülasyonunu başlat (varsayılan)
+    at.button(key="start_simulation_btn").click().run()
+    assert not at.exception
+    assert "active_simulation" in at.session_state
+    assert at.session_state["active_simulation"].disaster_type == "Deprem"
+    assert len(at.metric) == 4
+    assert len(at.dataframe) == 1
+
+    # Sel senaryosuna geçip şiddeti 4 yap ve çalıştır
+    at.segmented_control(key="sim_disaster_type").set_value("Sel").run()
+    at.slider(key="sim_intensity_slider").set_value(4).run()
+    at.button(key="start_simulation_btn").click().run()
+    assert not at.exception
+    assert at.session_state["active_simulation"].disaster_type == "Sel"
+    assert at.session_state["active_simulation"].intensity == 4
+
+    # Simülasyonu temizle
+    at.button(key="clear_simulation_btn").click().run()
+    assert not at.exception
+    assert "active_simulation" not in at.session_state
+
+
+def test_invalid_inputs_and_empty_states_across_ui_pages(tmp_path, monkeypatch) -> None:
+    """Hatalı/boş kullanıcı girdilerinin arayüz sayfalarını çökertmediğini doğrular."""
+    temp_db = tmp_path / "apptest_invalid_inputs.db"
+    monkeypatch.setattr("src.db.database.DEFAULT_DB_PATH", temp_db)
+
+    at = AppTest.from_file(APP_PATH, default_timeout=30).run()
+    assert not at.exception
+
+    # 1. Ana ekran modül yönlendirme butonu
+    at.button(key="open_app_pages/ihbar_sistemi.py").click().run()
+    assert not at.exception
+    assert at.title[0].value == "İhbar sistemi"
+
+    # 2. Boş başlık ve konum ile ihbar gönderimi
+    at.text_input(key="incident_title").set_value("   ")
+    at.text_input(key="incident_location").set_value("   ")
+    at.form_submit_button[0].click().run()
+    assert not at.exception
+    assert any("boş olamaz" in err.value.lower() for err in at.error)
+
+    # 3. Yalnızca rakam/sembol içeren ihbar (detay ve yönetim paneli çökmemeli)
+    at.text_input(key="incident_title").set_value("12345 !!!")
+    at.checkbox(key="incident_use_ai_type").check()
+    at.text_input(key="incident_location").set_value("İzmir / Konak")
+    at.text_area(key="incident_description").set_value("99999 ???")
+    at.form_submit_button[0].click().run()
+    assert not at.exception
+
+    # 4. Canlı sınıflandırıcıya boş ve anlamsız metin gönderimi
+    for bad_text in ["", "   ", "12345 !!!"]:
+        at.text_area(key="ai_classify_text_input").set_value(bad_text)
+        at.form_submit_button[1].click().run()
+        assert not at.exception
+
+    # 5. Yönetim paneli bu anlamsız metinli kayıtla hatasız açılmalı
+    at.switch_page("app_pages/yonetim_paneli.py").run()
+    assert not at.exception
+
+    # 6. Harita sayfası tüm katmanlar kapalıyken hatasız çalışmalı
+    at.switch_page("app_pages/harita_simulasyon.py").run()
+    at.pills(key="map_layer_pills").set_value([]).run()
+    assert not at.exception

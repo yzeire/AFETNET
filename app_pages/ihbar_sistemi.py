@@ -248,12 +248,15 @@ with tab_ops:
 
             detail = get_incident_by_id(selected_id) if selected_id is not None else None
             if detail is not None:
-                detail_pred = predict_incident_type(
-                    combine_incident_text(detail["title"], detail["description"]),
-                    model=classifier_model,
-                )
+                try:
+                    detail_pred = predict_incident_type(
+                        combine_incident_text(detail["title"], detail["description"]),
+                        model=classifier_model,
+                    )
+                except ValueError:
+                    detail_pred = None
                 detail_risk = assess_incident_record(detail)
-                is_match = detail_pred.predicted_type == detail["disaster_type"]
+                is_match = detail_pred is not None and detail_pred.predicted_type == detail["disaster_type"]
                 alignment_text = "Kayıt türüyle uyumlu" if is_match else "Tür incelemesi önerilir"
                 risk_badge_color = (
                     "red"
@@ -273,11 +276,18 @@ with tab_ops:
                             icon=":material/analytics:",
                             color=risk_badge_color,
                         )
-                        st.badge(
-                            f"YZ tahmini: {detail_pred.predicted_type} (%{detail_pred.confidence * 100:.0f}) • {alignment_text}",
-                            icon=":material/neurology:",
-                            color="green" if is_match else "orange",
-                        )
+                        if detail_pred is not None:
+                            st.badge(
+                                f"YZ tahmini: {detail_pred.predicted_type} (%{detail_pred.confidence * 100:.0f}) • {alignment_text}",
+                                icon=":material/neurology:",
+                                color="green" if is_match else "orange",
+                            )
+                        else:
+                            st.badge(
+                                "YZ tahmini: Anlamlı metin bulunamadı",
+                                icon=":material/neurology:",
+                                color="gray",
+                            )
                     st.markdown(f"**{detail['title']}**")
                     st.caption(
                         f"Konum: {detail['location']} • "
@@ -290,7 +300,7 @@ with tab_ops:
                         for factor in detail_risk.factors
                     )
                     st.caption(f"Açıklanabilir risk kırılımı (FAZ 06): {factor_parts}")
-                    if detail_pred.top_terms:
+                    if detail_pred is not None and detail_pred.top_terms:
                         st.caption(
                             f"YZ sınıflandırmasında öne çıkan terimler: `{', '.join(detail_pred.top_terms)}`"
                         )

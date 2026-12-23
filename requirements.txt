@@ -1,10 +1,8 @@
-# AFETNET v1.0 - Temel Bağımlılıklar (FAZ 01)
+# AFETNET v1.0 - Temel ve Uzman Modül Bağımlılıkları
 streamlit>=1.68.0
 pandas>=3.0.0
 scikit-learn>=1.9.0
 networkx>=3.7
+langgraph>=0.2.0
+folium>=0.18.0
 pytest>=9.0.0
-
-# İlerleyen fazlarda eklenecek paketler:
-# FAZ 11 (Çoklu ajan koordinasyonu): langgraph
-# FAZ 12 (Harita ve afet simülasyonu): folium

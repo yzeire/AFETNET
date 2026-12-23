@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 APP_NAME = "AFETNET"
-APP_VERSION = "0.9.0-o5"
+APP_VERSION = "1.0.0"
 APP_SUBTITLE = "Yapay zekâ destekli afet yönetimi ve karar destek prototipi"
 
 SAFETY_NOTICE_TITLE = "Simülasyon ve karar destek kapsam sınırı"
@@ -38,7 +38,7 @@ SYSTEM_MODULES: tuple[ModuleCard, ...] = (
         title="İhbar ve kayıt sistemi",
         phase="FAZ 03",
         icon=":material/campaign:",
-        status_label="Aktif (FAZ 03)",
+        status_label="Aktif (v1.0)",
         status_color="green",
         summary="Deprem, sel ve yangın ihbarlarının oluşturulması, listelenmesi ve SQLite kalıcılığı.",
         page_path="app_pages/ihbar_sistemi.py",
@@ -47,27 +47,27 @@ SYSTEM_MODULES: tuple[ModuleCard, ...] = (
         title="Yönetim paneli ve risk analizi",
         phase="FAZ 04–06",
         icon=":material/dashboard:",
-        status_label="Tamamlandı (FAZ 04–06)",
+        status_label="Tamamlandı (v1.0)",
         status_color="green",
-        summary="Canlı KPI metrikleri, dağılım grafikleri, Scikit-learn sınıflandırma ve faktör bazlı açıklanabilir risk analizi.",
+        summary="Canlı KPI metrikleri, ECharts dağılım grafikleri, Scikit-learn sınıflandırma ve faktör bazlı açıklanabilir risk analizi.",
         page_path="app_pages/yonetim_paneli.py",
     ),
     ModuleCard(
         title="Uzman ajanlar ve koordinasyon",
         phase="FAZ 07–11",
         icon=":material/hub:",
-        status_label="Kısmen aktif (FAZ 07–09)",
+        status_label="Tamamlandı (v1.0)",
         status_color="green",
-        summary="Ekip koordinasyon, kaynak yönetim ve Dijkstra rota hesaplama ajanları aktif; tahmin/denetim ve LangGraph insan onay akışı sıradaki fazlarda eklenecek.",
+        summary="Ekip, kaynak, Dijkstra rota, tahmin ve denetim ajanları ile LangGraph insan onaylı koordinasyon akışı.",
         page_path="app_pages/uzman_ajanlar.py",
     ),
     ModuleCard(
         title="Harita ve afet simülasyonu",
         phase="FAZ 12",
         icon=":material/map:",
-        status_label="Arayüz hazır",
-        status_color="blue",
-        summary="Folium harita üzerinde ihbar, ekip ve kaynak konumları ile üç afet senaryosu simülasyonu.",
+        status_label="Tamamlandı (v1.0)",
+        status_color="green",
+        summary="Katmanlı Folium operasyon haritası üzerinde ihbar, ekip, depo, güvenli rota ve 3 afet senaryosu simülasyonu.",
         page_path="app_pages/harita_simulasyon.py",
     ),
 )

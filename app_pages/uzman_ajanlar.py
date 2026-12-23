@@ -1,9 +1,13 @@
-"""Uzman ajanlar ve çoklu ajan koordinasyonu ekranı (FAZ 07–09 aktif, FAZ 10–11 planlandı)."""
+"""Uzman ajanlar ve çoklu ajan koordinasyonu ekranı (FAZ 07–11 aktif)."""
 
 import pandas as pd
 import streamlit as st
 
 from src.agents import (
+    AUDIT_AGENT_LIMITATIONS,
+    COORDINATOR_GRAPH_LIMITATIONS,
+    FORECAST_AGENT_LIMITATIONS,
+    FORECAST_HORIZONS,
     OPTIMIZATION_MODES,
     RESOURCE_AGENT_LIMITATIONS,
     ROUTE_AGENT_LIMITATIONS,
@@ -12,14 +16,19 @@ from src.agents import (
     ResourceDepot,
     RoadNode,
     RoadSegment,
+    apply_human_approval_decision,
+    audit_agent_outputs,
     calculate_route,
+    forecast_disaster_needs,
     load_field_teams,
     load_resource_depots,
     load_road_network,
     plan_resources_for_incident,
+    plan_route_for_incident,
     recommend_team_for_incident,
+    run_coordinated_operation_plan,
 )
-from src.db import list_priority_incidents, seed_sample_incidents
+from src.db import list_priority_incidents, seed_sample_incidents, update_incident_status
 
 
 @st.cache_data(ttl=300)
@@ -76,11 +85,11 @@ agent_specs = [
     ),
     (
         "Tahmin ve denetim ajanları",
-        "Planlandı (FAZ 10)",
-        "blue",
-        ":material/pending:",
+        "Tamamlandı (FAZ 10)",
+        "green",
+        ":material/check_circle:",
         ":material/query_stats:",
-        "İhtiyaç eğilimini tahmin eder ve diğer ajan çıktılarındaki çelişkileri denetler.",
+        "Kısa vadeli (6–48 saat) ihtiyaç eğilimini tahmin eder ve diğer ajan çıktılarındaki çelişkileri denetler.",
     ),
 ]
 
@@ -102,6 +111,7 @@ active_agent_view = st.segmented_control(
         "Ekip koordinasyon (FAZ 07)",
         "Kaynak yönetim (FAZ 08)",
         "Rota hesaplama (FAZ 09)",
+        "Tahmin ve denetim (FAZ 10)",
     ],
     default="Ekip koordinasyon (FAZ 07)",
     key="active_expert_agent_view",
@@ -533,7 +543,7 @@ elif active_agent_view == "Kaynak yönetim (FAZ 08)":
             icon=":material/info:",
         )
 
-else:
+elif active_agent_view == "Rota hesaplama (FAZ 09)":
     st.subheader("Rota hesaplama ajanı (FAZ 09)", icon=":material/route:")
     st.caption(
         "Örnek İzmir yol ağı grafı üzerinde başlangıç ve hedef noktası seçin, ek kapalı yollar belirleyin ve "
@@ -765,14 +775,216 @@ else:
             icon=":material/info:",
         )
 
+else:
+    st.subheader("Tahmin ve denetim ajanları (FAZ 10)", icon=":material/query_stats:")
+    st.caption(
+        "Aktif ihbarlara göre kısa vadeli (6–48 saat) ihtiyaç/yoğunluk tahmini üretin ve "
+        "seçili ihbar için ekip, kaynak ve rota çıktılarının çapraz tutarlılığını denetleyin."
+    )
+
+    if not incidents:
+        st.info(
+            "Tahmin ve denetim analizi için veritabanında en az bir ihbar bulunmalıdır. "
+            "İsterseniz güvenli simülasyon ihbarlarını tek tıkla yükleyebilirsiniz.",
+            title="Henüz kayıtlı ihbar yok",
+            icon=":material/info:",
+        )
+        if st.button(
+            "Örnek simülasyon ihbarlarını yükle",
+            key="forecast_agents_seed_incidents_btn",
+            icon=":material/add_circle:",
+            type="primary",
+        ):
+            inserted = seed_sample_incidents()
+            st.success(f"{inserted} adet örnek simülasyon ihbarı yüklendi.")
+            st.rerun()
+    else:
+        ctrl_cols = st.columns([3, 1], vertical_alignment="bottom")
+        incident_options = {
+            f"#{inc['id']} · [{inc['severity']}] {inc['disaster_type']} – {inc['title']} ({inc['location']})": inc
+            for inc in incidents
+        }
+        selected_audit_label = ctrl_cols[0].selectbox(
+            "Çapraz denetim yapılacak ihbarı seçin",
+            options=list(incident_options.keys()),
+            key="audit_agent_incident_select",
+        )
+        horizon_hours = ctrl_cols[1].segmented_control(
+            "Tahmin ufku (saat)",
+            options=list(FORECAST_HORIZONS),
+            default=24,
+            key="forecast_agent_horizon_select",
+        )
+        if horizon_hours is None:
+            horizon_hours = 24
+
+        forecast_report = forecast_disaster_needs(incidents, horizon_hours=int(horizon_hours))
+        selected_incident = incident_options[selected_audit_label]
+        teams = _get_cached_field_teams()
+        depots = _get_cached_resource_depots()
+        road_nodes, road_segments = _get_cached_road_network()
+
+        team_rec = recommend_team_for_incident(selected_incident, teams=teams)
+        res_plan = plan_resources_for_incident(selected_incident, depots=depots, support_days=3)
+        origin_loc = (
+            team_rec.primary_team.team.base_location
+            if team_rec.primary_team is not None
+            else None
+        )
+        route_plan = plan_route_for_incident(
+            selected_incident,
+            origin_location=origin_loc,
+            nodes=road_nodes,
+            segments=road_segments,
+        )
+        audit_report = audit_agent_outputs(
+            selected_incident,
+            team_recommendation=team_rec,
+            resource_plan=res_plan,
+            route_plan=route_plan,
+            forecast_report=forecast_report,
+        )
+
+        final_point = forecast_report.timeline[-1]
+        fa_kpis = st.columns(4)
+        fa_kpis[0].metric(
+            f"+{forecast_report.horizon_hours}s yoğunluk",
+            forecast_report.overall_intensity,
+            delta=f"Eğilim: {forecast_report.trend_direction}",
+            delta_color="off",
+            border=True,
+            height="stretch",
+        )
+        fa_kpis[1].metric(
+            "Öngörülen kişi yükü",
+            f"{final_point.projected_affected_people} kişi",
+            delta=f"~{final_point.projected_incidents:.1f} ihbar",
+            delta_color="off",
+            border=True,
+            height="stretch",
+        )
+        fa_kpis[2].metric(
+            "Denetim durumu",
+            audit_report.status,
+            delta=f"{audit_report.critical_count} kritik · {audit_report.warning_count} uyarı",
+            delta_color="off",
+            border=True,
+            height="stretch",
+        )
+        fa_kpis[3].metric(
+            "Tutarlılık puanı",
+            f"{audit_report.consistency_score:.1f} / 100",
+            delta="İnsan onayı zorunlu",
+            delta_color="off",
+            border=True,
+            height="stretch",
+        )
+
+        st.info(
+            forecast_report.summary_rationale,
+            title=f"Kısa vadeli ihtiyaç tahmini (+{forecast_report.horizon_hours} saat)",
+            icon=":material/trending_up:",
+        )
+
+        timeline_df = pd.DataFrame(
+            [
+                {
+                    "label": pt.label,
+                    "projected_incidents": pt.projected_incidents,
+                    "projected_affected_people": pt.projected_affected_people,
+                    "projected_water_liters": pt.projected_water_liters,
+                    "projected_food_packs": pt.projected_food_packs,
+                    "projected_medical_kits": pt.projected_medical_kits,
+                    "projected_blankets": pt.projected_blankets,
+                    "intensity_level": pt.intensity_level,
+                }
+                for pt in forecast_report.timeline
+            ]
+        )
+        st.markdown("**Zaman ufkuna göre öngörülen yoğunluk ve kaynak ihtiyacı**")
+        st.dataframe(
+            timeline_df,
+            alt="6 ila 48 saatlik zaman ufkunda öngörülen ihbar, kişi ve temel yardım ihtiyacı tablosu",
+            hide_index=True,
+            column_config={
+                "label": st.column_config.TextColumn("Ufuk"),
+                "projected_incidents": st.column_config.NumberColumn("Öngörülen ihbar", format="%.1f"),
+                "projected_affected_people": st.column_config.NumberColumn("Etkilenen kişi", format="%d"),
+                "projected_water_liters": st.column_config.NumberColumn("Su (L)", format="%d"),
+                "projected_food_packs": st.column_config.NumberColumn("Gıda (Paket)", format="%d"),
+                "projected_medical_kits": st.column_config.NumberColumn("İlaç (Kit)", format="%d"),
+                "projected_blankets": st.column_config.NumberColumn("Battaniye", format="%d"),
+                "intensity_level": st.column_config.TextColumn("Yoğunluk"),
+            },
+        )
+
+        if audit_report.status == "Kritik Çelişki":
+            st.error(
+                audit_report.summary_rationale,
+                title=f"Denetim bulgusu – {audit_report.incident_title}",
+                icon=":material/gpp_bad:",
+            )
+        elif audit_report.status == "Revizyon Önerilir":
+            st.warning(
+                audit_report.summary_rationale,
+                title=f"Denetim bulgusu – {audit_report.incident_title}",
+                icon=":material/fact_check:",
+            )
+        else:
+            st.success(
+                audit_report.summary_rationale,
+                title=f"Denetim bulgusu – {audit_report.incident_title}",
+                icon=":material/verified:",
+            )
+
+        findings_df = pd.DataFrame(
+            [
+                {
+                    "code": f.code,
+                    "severity": f.severity,
+                    "category": f.category,
+                    "title": f.title,
+                    "detail": f.detail,
+                    "recommendation": f.recommendation,
+                }
+                for f in audit_report.findings
+            ]
+        )
+        st.markdown("**Çapraz denetim bulguları ve öneriler**")
+        st.dataframe(
+            findings_df,
+            alt="Ekip, kaynak, rota ve tahmin ajanları arasındaki denetim bulguları tablosu",
+            hide_index=True,
+            column_config={
+                "code": st.column_config.TextColumn("Kod"),
+                "severity": st.column_config.TextColumn("Önem"),
+                "category": st.column_config.TextColumn("Kategori"),
+                "title": st.column_config.TextColumn("Bulgu"),
+                "detail": st.column_config.TextColumn("Açıklama"),
+                "recommendation": st.column_config.TextColumn("Önerilen aksiyon"),
+            },
+        )
+
+        show_fa_limits = st.toggle(
+            "Tahmin ve denetim ajanlarının sınırlamalarını göster",
+            value=False,
+            key="show_forecast_audit_limitations",
+        )
+        if show_fa_limits:
+            st.warning(
+                "\n".join(f"- {item}" for item in (*FORECAST_AGENT_LIMITATIONS, *AUDIT_AGENT_LIMITATIONS)),
+                title="Tahmin ve denetim ajanları sınırlamaları",
+                icon=":material/info:",
+            )
+
 st.divider()
-st.subheader("LangGraph koordinasyon ve insan onay akışı", icon=":material/approval:")
+st.subheader("LangGraph koordinasyon ve insan onay akışı (FAZ 11)", icon=":material/approval:")
 with st.container(border=True):
     step_cols = st.columns(3)
     approval_steps = [
-        ("1. Taslak plan üretimi", "Uzman ajanların çıktıları ortak operasyon taslağında birleştirilir."),
-        ("2. Tutarlılık denetimi", "Denetim ajanı ekip, kaynak ve rota çelişkilerini kontrol eder."),
-        ("3. Yetkili insan onayı", "Karar verici planı onaylamadan hiçbir aksiyon uygulanmaz."),
+        ("1. Taslak plan üretimi", "LangGraph iş akışı ekip, kaynak, rota ve tahmin ajanlarını sırayla çalıştırır."),
+        ("2. Tutarlılık denetimi", "Denetim ajanı ajan çıktıları arasındaki çelişkileri ve riskleri raporlar."),
+        ("3. Yetkili insan onayı", "Karar verici planı onaylamadan veya revize etmeden aksiyon uygulanmaz."),
     ]
     for col, (step_name, step_detail) in zip(step_cols, approval_steps):
         with col.container(border=True, height="stretch"):
@@ -780,20 +992,125 @@ with st.container(border=True):
             st.caption(step_detail)
 
     st.space("small")
-    with st.container(horizontal=True):
-        st.button(
-            "Operasyon planı oluştur (FAZ 11)",
-            icon=":material/play_arrow:",
-            type="primary",
-            disabled=True,
+    if not incidents:
+        st.caption("LangGraph operasyon planı oluşturmak için önce en az bir ihbar kaydı ekleyin veya örnek verileri yükleyin.")
+    else:
+        lg_incident_options = {
+            f"#{inc['id']} · [{inc['severity']}] {inc['disaster_type']} – {inc['title']} ({inc['location']})": inc
+            for inc in incidents
+        }
+        lg_ctrl_cols = st.columns([3, 1], vertical_alignment="bottom")
+        selected_lg_label = lg_ctrl_cols[0].selectbox(
+            "LangGraph operasyon planı üretilecek ihbarı seçin",
+            options=list(lg_incident_options.keys()),
+            key="langgraph_incident_select",
         )
-        st.button(
-            "Planı onayla",
-            icon=":material/check_circle:",
-            disabled=True,
+        lg_support_days = lg_ctrl_cols[1].segmented_control(
+            "Plan destek süresi (gün)",
+            options=[1, 3, 5],
+            default=3,
+            key="langgraph_support_days",
         )
-        st.button(
-            "Revizyon iste",
-            icon=":material/edit_note:",
-            disabled=True,
+        if lg_support_days is None:
+            lg_support_days = 3
+
+        operator_note = st.text_input(
+            "Yetkili karar verici notu (isteğe bağlı)",
+            placeholder="Örn: Saha amiri teyidi alındı veya ek su tankeri eklensin",
+            key="langgraph_operator_note",
         )
+
+        active_plan = st.session_state.get("langgraph_operation_plan")
+        selected_lg_incident = lg_incident_options[selected_lg_label]
+
+        with st.container(horizontal=True):
+            if st.button(
+                "Operasyon planı oluştur",
+                key="langgraph_run_plan_btn",
+                icon=":material/play_arrow:",
+                type="primary",
+            ):
+                active_plan = run_coordinated_operation_plan(
+                    selected_lg_incident,
+                    all_incidents=incidents,
+                    teams=_get_cached_field_teams(),
+                    depots=_get_cached_resource_depots(),
+                    road_nodes=_get_cached_road_network()[0],
+                    road_segments=_get_cached_road_network()[1],
+                    support_days=int(lg_support_days),
+                    forecast_horizon_hours=24,
+                    human_decision="Onay Bekliyor",
+                    human_note=operator_note,
+                )
+                st.session_state["langgraph_operation_plan"] = active_plan
+
+            if st.button(
+                "Planı onayla",
+                key="langgraph_approve_btn",
+                icon=":material/check_circle:",
+                disabled=active_plan is None,
+            ):
+                active_plan = apply_human_approval_decision(
+                    active_plan,
+                    decision="Onaylandı",
+                    note=operator_note,
+                )
+                st.session_state["langgraph_operation_plan"] = active_plan
+                if active_plan.incident_id is not None:
+                    update_incident_status(active_plan.incident_id, "Onaylandı")
+
+            if st.button(
+                "Revizyon iste",
+                key="langgraph_revise_btn",
+                icon=":material/edit_note:",
+                disabled=active_plan is None,
+            ):
+                active_plan = apply_human_approval_decision(
+                    active_plan,
+                    decision="Revizyon İstendi",
+                    note=operator_note,
+                )
+                st.session_state["langgraph_operation_plan"] = active_plan
+                if active_plan.incident_id is not None:
+                    update_incident_status(active_plan.incident_id, "İnceleniyor")
+
+        if active_plan is not None:
+            badge_color = (
+                "green"
+                if active_plan.approval_status == "Onaylandı"
+                else "orange"
+                if active_plan.approval_status == "Revizyon İstendi"
+                else "blue"
+            )
+            st.badge(
+                f"İnsan Onay Durumu: {active_plan.approval_status}",
+                icon=":material/verified_user:",
+                color=badge_color,
+            )
+            if active_plan.approval_status == "Onaylandı":
+                st.success(
+                    active_plan.plan_summary,
+                    title=f"Onaylanan operasyon planı – {active_plan.incident_title}",
+                    icon=":material/check_circle:",
+                )
+            elif active_plan.approval_status == "Revizyon İstendi":
+                st.warning(
+                    active_plan.plan_summary,
+                    title=f"Revizyon istenen operasyon planı – {active_plan.incident_title}",
+                    icon=":material/edit_note:",
+                )
+            else:
+                st.info(
+                    active_plan.plan_summary,
+                    title=f"İnsan onayı bekleyen taslak plan – {active_plan.incident_title}",
+                    icon=":material/pending_actions:",
+                )
+
+            if active_plan.human_note:
+                st.caption(f"Yetkili notu: {active_plan.human_note}")
+
+            st.markdown("**LangGraph yürütme izi**")
+            for trace_step in active_plan.execution_trace:
+                st.markdown(f"- {trace_step}")
+
+            st.caption(" ".join(COORDINATOR_GRAPH_LIMITATIONS))

@@ -123,3 +123,22 @@ def test_classify_incidents_batch_enriches_records() -> None:
             matched_count += 1
 
     assert matched_count >= len(SAMPLE_SIMULATION_INCIDENTS) - 1
+
+
+def test_classify_incidents_batch_handles_non_word_text_gracefully() -> None:
+    from src.models.incident_classifier import classify_incidents_batch
+
+    enriched = classify_incidents_batch(
+        [
+            {
+                "id": 1,
+                "title": "12345 !!!",
+                "description": "99999 ???",
+                "disaster_type": "Deprem",
+            }
+        ]
+    )
+    assert len(enriched) == 1
+    assert enriched[0]["predicted_disaster_type"] == "Sınıflandırılamadı"
+    assert enriched[0]["prediction_confidence"] == 0.0
+    assert enriched[0]["is_type_match"] is False

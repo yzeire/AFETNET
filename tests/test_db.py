@@ -305,3 +305,25 @@ def test_sqlite_risk_score_persistence_and_backfill(tmp_path: Path) -> None:
     assert summary["scored_count"] == 2
     assert summary["average_risk_score"] is not None
 
+
+
+def test_db_closes_sqlite_file_handles_for_clean_tempdir_removal() -> None:
+    import tempfile
+    from pathlib import Path
+    from src.db import create_incident, get_incident_by_id, list_incidents, update_incident_status
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        dbp = Path(tmp_dir) / "lock_check.db"
+        inc_id = create_incident(
+            title="Test'; DROP TABLE incidents; --",
+            disaster_type="Deprem",
+            location="İzmir / Konak",
+            affected_people=0,
+            severity="Orta",
+            description="SQL enjeksiyon ve dosya kilidi kontrolü.",
+            db_path=dbp,
+        )
+        rows = list_incidents(db_path=dbp)
+        assert len(rows) == 1
+        assert get_incident_by_id(inc_id, db_path=dbp) is not None
+        assert update_incident_status(999999, "Onaylandı", db_path=dbp) is False

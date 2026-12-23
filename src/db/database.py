@@ -114,10 +114,25 @@ def get_connection(db_path: Path | str | None = None) -> sqlite3.Connection:
     return conn
 
 
+from contextlib import contextmanager
+from collections.abc import Iterator
+
+
+@contextmanager
+def _open_db(db_path: Path | str | None = None) -> Iterator[sqlite3.Connection]:
+    """SQLite bağlantısını işlem bloğuyla açar ve blok sonunda kesin olarak kapatır."""
+    conn = get_connection(db_path)
+    try:
+        with conn:
+            yield conn
+    finally:
+        conn.close()
+
+
 def init_db(db_path: Path | str | None = None) -> Path:
     """Veritabanı dosyasını ve `incidents` tablosunu oluşturur."""
     target = resolve_db_path(db_path)
-    with get_connection(target) as conn:
+    with _open_db(target) as conn:
         conn.execute(_CREATE_INCIDENTS_TABLE_SQL)
         for index_sql in _CREATE_INDEXES_SQL:
             conn.execute(index_sql)
@@ -129,7 +144,7 @@ def check_db_connection(db_path: Path | str | None = None) -> tuple[bool, int]:
     """SQLite bağlantısını doğrular ve `incidents` tablosundaki kayıt sayısını döndürür."""
     try:
         target = init_db(db_path)
-        with get_connection(target) as conn:
+        with _open_db(target) as conn:
             row = conn.execute("SELECT COUNT(*) AS total FROM incidents;").fetchone()
             total = int(row["total"]) if row is not None else 0
         return True, total
@@ -185,7 +200,7 @@ def create_incident(
         raise ValueError("Risk puanı 0 ile 100 arasında olmalıdır.")
 
     target = init_db(db_path)
-    with get_connection(target) as conn:
+    with _open_db(target) as conn:
         cursor = conn.execute(
             """
             INSERT INTO incidents (
@@ -217,7 +232,7 @@ def get_incident_by_id(
 ) -> dict[str, Any] | None:
     """Verilen ID'ye sahip ihbar kaydını döndürür; yoksa `None` döner."""
     target = init_db(db_path)
-    with get_connection(target) as conn:
+    with _open_db(target) as conn:
         row = conn.execute(
             """
             SELECT id, title, disaster_type, location, latitude, longitude,
@@ -241,7 +256,7 @@ def update_incident_status(
         raise ValueError(f"Geçersiz durum: {status}")
 
     target = init_db(db_path)
-    with get_connection(target) as conn:
+    with _open_db(target) as conn:
         cursor = conn.execute(
             """
             UPDATE incidents
@@ -265,7 +280,7 @@ def update_incident_risk_score(
         raise ValueError("Risk puanı 0 ile 100 arasında olmalıdır.")
 
     target = init_db(db_path)
-    with get_connection(target) as conn:
+    with _open_db(target) as conn:
         cursor = conn.execute(
             """
             UPDATE incidents
@@ -285,7 +300,7 @@ def recalculate_all_risk_scores(
     """Veritabanındaki ihbarların risk puanlarını açıklanabilir modele göre hesaplayıp günceller."""
     target = init_db(db_path)
     where_clause = "WHERE risk_score IS NULL" if only_missing else ""
-    with get_connection(target) as conn:
+    with _open_db(target) as conn:
         rows = conn.execute(
             f"""
             SELECT id, title, disaster_type, affected_people, severity, description
@@ -346,7 +361,7 @@ def list_incidents(
         ORDER BY created_at DESC, id DESC
         LIMIT ?;
     """
-    with get_connection(target) as conn:
+    with _open_db(target) as conn:
         rows = conn.execute(query, params).fetchall()
     return [dict(row) for row in rows]
 
@@ -422,7 +437,7 @@ def list_priority_incidents(
             id DESC
         LIMIT ?;
     """
-    with get_connection(target) as conn:
+    with _open_db(target) as conn:
         rows = conn.execute(query, query_params).fetchall()
     return [dict(row) for row in rows]
 
@@ -459,7 +474,7 @@ def get_dashboard_summary(
         for sev in SEVERITY_PRIORITY_ORDER
     }
 
-    with get_connection(target) as conn:
+    with _open_db(target) as conn:
         all_row = conn.execute("SELECT COUNT(*) AS all_total FROM incidents;").fetchone()
         all_incidents_count = int(all_row["all_total"]) if all_row is not None else 0
 
@@ -557,7 +572,7 @@ def get_dashboard_summary(
 def seed_sample_incidents(db_path: Path | str | None = None) -> int:
     """Veritabanı boşsa güvenli örnek simülasyon ihbarlarını ekler; eklenen kayıt sayısını döndürür."""
     target = init_db(db_path)
-    with get_connection(target) as conn:
+    with _open_db(target) as conn:
         row = conn.execute("SELECT COUNT(*) AS total FROM incidents;").fetchone()
         existing_count = int(row["total"]) if row is not None else 0
 
@@ -583,7 +598,7 @@ def seed_sample_incidents(db_path: Path | str | None = None) -> int:
 def get_incidents_schema(db_path: Path | str | None = None) -> list[dict[str, Any]]:
     """`incidents` tablosunun sütun şema bilgisini döndürür."""
     target = init_db(db_path)
-    with get_connection(target) as conn:
+    with _open_db(target) as conn:
         rows = conn.execute("PRAGMA table_info(incidents);").fetchall()
     return [
         {

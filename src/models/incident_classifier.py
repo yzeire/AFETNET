@@ -409,11 +409,17 @@ def classify_incidents_batch(
             str(record.get("title", "")),
             str(record.get("description", "")),
         )
-        prediction = predict_incident_type(combined_text, model=active_model)
-        record["predicted_disaster_type"] = prediction.predicted_type
-        record["prediction_confidence"] = prediction.confidence
-        record["is_type_match"] = record.get("disaster_type") == prediction.predicted_type
-        record["top_terms"] = prediction.top_terms
+        try:
+            prediction = predict_incident_type(combined_text, model=active_model)
+            record["predicted_disaster_type"] = prediction.predicted_type
+            record["prediction_confidence"] = prediction.confidence
+            record["is_type_match"] = record.get("disaster_type") == prediction.predicted_type
+            record["top_terms"] = prediction.top_terms
+        except ValueError:
+            record["predicted_disaster_type"] = "Sınıflandırılamadı"
+            record["prediction_confidence"] = 0.0
+            record["is_type_match"] = False
+            record["top_terms"] = ()
         enriched.append(record)
 
     return enriched
