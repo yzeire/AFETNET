@@ -253,4 +253,33 @@ def test_uzman_ajanlar_team_coordinator_recommendation_and_roster(tmp_path, monk
     assert any("simülasyon" in msg.value.lower() for msg in at.warning)
 
 
+def test_uzman_ajanlar_resource_manager_plan_and_depot_inventory(tmp_path, monkeypatch) -> None:
+    """Uzman ajanlar sayfasında FAZ 08 kaynak yönetim ajanı planını ve depo envanterini doğrular."""
+    temp_db = tmp_path / "apptest_resource_agent.db"
+    monkeypatch.setattr("src.db.database.DEFAULT_DB_PATH", temp_db)
+
+    at = AppTest.from_file(APP_PATH, default_timeout=30).run()
+    at.switch_page("app_pages/uzman_ajanlar.py").run()
+    assert not at.exception
+
+    # Boş veritabanında örnek simülasyon verilerini yükle
+    at.button(key="agents_seed_incidents_btn").click().run()
+    assert not at.exception
+
+    # Kaynak yönetim ajanı (FAZ 08) görünümüne geç
+    at.segmented_control(key="active_expert_agent_view").set_value("Kaynak yönetim (FAZ 08)").run()
+    assert not at.exception
+    assert len(at.metric) == 4
+    assert len(at.dataframe) == 2
+
+    # Destek süresini 7 güne çıkar ve depo envanteri toggle'ını aç
+    at.segmented_control(key="resource_agent_support_days").set_value(7).run()
+    assert not at.exception
+    at.toggle(key="show_resource_depots_inventory").set_value(True).run()
+    assert not at.exception
+    assert len(at.dataframe) == 3
+    assert any("statik veri setinden" in msg.value.lower() for msg in at.warning)
+
+
+
 

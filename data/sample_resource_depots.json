@@ -1,0 +1,98 @@
+[
+  {
+    "depot_id": "DP-01",
+    "name": "Bayraklı Bölge Afet Lojistik Deposu",
+    "location": "İzmir / Bayraklı",
+    "latitude": 38.4622,
+    "longitude": 27.1667,
+    "status": "Aktif",
+    "dispatch_minutes": 12,
+    "stock": {
+      "su": 1200,
+      "gida": 320,
+      "ilac": 75,
+      "battaniye": 220
+    },
+    "notes": "Kentsel merkez ana dağıtım noktası; hızlı yükleme rampası mevcut."
+  },
+  {
+    "depot_id": "DP-02",
+    "name": "Bornova Ana İkmal Merkezi",
+    "location": "İzmir / Bornova",
+    "latitude": 38.4697,
+    "longitude": 27.2137,
+    "status": "Aktif",
+    "dispatch_minutes": 15,
+    "stock": {
+      "su": 1500,
+      "gida": 400,
+      "ilac": 90,
+      "battaniye": 260
+    },
+    "notes": "Yüksek kapasiteli merkezi stok ve soğuk zincir destekli ilk yardım deposu."
+  },
+  {
+    "depot_id": "DP-03",
+    "name": "Karşıyaka Kuzey Lojistik Noktası",
+    "location": "İzmir / Karşıyaka",
+    "latitude": 38.4602,
+    "longitude": 27.1102,
+    "status": "Aktif",
+    "dispatch_minutes": 14,
+    "stock": {
+      "su": 800,
+      "gida": 200,
+      "ilac": 50,
+      "battaniye": 180
+    },
+    "notes": "Kuzey kıyı ilçeleri ve sel tahliye bölgeleri için öncelikli ikmal noktası."
+  },
+  {
+    "depot_id": "DP-04",
+    "name": "Menderes Güney Kırsal Destek Deposu",
+    "location": "İzmir / Menderes",
+    "latitude": 38.2544,
+    "longitude": 27.1319,
+    "status": "Aktif",
+    "dispatch_minutes": 16,
+    "stock": {
+      "su": 900,
+      "gida": 180,
+      "ilac": 60,
+      "battaniye": 140
+    },
+    "notes": "Orman yangını ve kırsal afetler için 4x4 sevkiyat destekli depo."
+  },
+  {
+    "depot_id": "DP-05",
+    "name": "Urla Batı Kıyı Destek Deposu",
+    "location": "İzmir / Urla",
+    "latitude": 38.3229,
+    "longitude": 26.7647,
+    "status": "Sınırlı",
+    "dispatch_minutes": 22,
+    "stock": {
+      "su": 400,
+      "gida": 90,
+      "ilac": 25,
+      "battaniye": 80
+    },
+    "notes": "Yarımada hattı için ikincil depo; tek araçlık yükleme kapasitesi nedeniyle sınırlı çıkış."
+  },
+  {
+    "depot_id": "DP-06",
+    "name": "Menemen Bakım ve Yedek Deposu",
+    "location": "İzmir / Menemen",
+    "latitude": 38.6061,
+    "longitude": 27.0694,
+    "status": "Kapalı",
+    "dispatch_minutes": 30,
+    "stock": {
+      "su": 600,
+      "gida": 150,
+      "ilac": 40,
+      "battaniye": 100
+    },
+    "notes": "Planlı sayım ve bakım nedeniyle geçici olarak sevkiyata kapalı."
+  }
+]

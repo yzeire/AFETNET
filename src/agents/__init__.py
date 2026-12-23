@@ -1,5 +1,20 @@
 """Uzman karar destek ajanları ve çoklu ajan koordinasyonu (FAZ 07–11)."""
 
+from src.agents.resource_manager import (
+    DEFAULT_DEPOTS_PATH,
+    DEPOT_STATUSES,
+    RESOURCE_AGENT_LIMITATIONS,
+    RESOURCE_KEYS,
+    RESOURCE_METADATA,
+    DepotAllocationItem,
+    ResourceDepot,
+    ResourceNeedItem,
+    ResourcePlan,
+    estimate_incident_resource_needs,
+    load_resource_depots,
+    plan_resources_for_incident,
+    plan_resources_for_incidents,
+)
 from src.agents.team_coordinator import (
     DEFAULT_TEAMS_PATH,
     DISASTER_TYPES,
@@ -20,20 +35,33 @@ from src.agents.team_coordinator import (
 )
 
 __all__ = [
+    "DEFAULT_DEPOTS_PATH",
     "DEFAULT_TEAMS_PATH",
+    "DEPOT_STATUSES",
     "DISASTER_TYPES",
+    "DepotAllocationItem",
     "FieldTeam",
     "MAX_AVAILABILITY_SCORE",
     "MAX_CAPACITY_SCORE",
     "MAX_PROXIMITY_SCORE",
     "MAX_SPECIALTY_SCORE",
     "PRIMARY_TEAM_TYPE_BY_DISASTER",
+    "RESOURCE_AGENT_LIMITATIONS",
+    "RESOURCE_KEYS",
+    "RESOURCE_METADATA",
+    "ResourceDepot",
+    "ResourceNeedItem",
+    "ResourcePlan",
     "TEAM_AGENT_LIMITATIONS",
     "TEAM_STATUSES",
     "TEAM_TYPES",
     "TeamMatchCandidate",
     "TeamRecommendation",
+    "estimate_incident_resource_needs",
     "load_field_teams",
+    "load_resource_depots",
+    "plan_resources_for_incident",
+    "plan_resources_for_incidents",
     "recommend_team_for_incident",
     "recommend_teams_for_incidents",
 ]
