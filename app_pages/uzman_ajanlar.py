@@ -1,9 +1,12 @@
-"""Uzman ajanlar ve çoklu ajan koordinasyonu ekranı (FAZ 07–09 aktif, FAZ 10–11 planlandı)."""
+"""Uzman ajanlar ve çoklu ajan koordinasyonu ekranı (FAZ 07–10 aktif, FAZ 11 onay bekliyor)."""
 
 import pandas as pd
 import streamlit as st
 
 from src.agents import (
+    AUDIT_AGENT_LIMITATIONS,
+    FORECAST_AGENT_LIMITATIONS,
+    FORECAST_HORIZON_OPTIONS,
     OPTIMIZATION_MODES,
     RESOURCE_AGENT_LIMITATIONS,
     ROUTE_AGENT_LIMITATIONS,
@@ -13,11 +16,13 @@ from src.agents import (
     RoadNode,
     RoadSegment,
     calculate_route,
+    forecast_demand_and_trends,
     load_field_teams,
     load_resource_depots,
     load_road_network,
     plan_resources_for_incident,
     recommend_team_for_incident,
+    run_full_incident_audit,
 )
 from src.db import list_priority_incidents, seed_sample_incidents
 
@@ -76,11 +81,11 @@ agent_specs = [
     ),
     (
         "Tahmin ve denetim ajanları",
-        "Planlandı (FAZ 10)",
-        "blue",
-        ":material/pending:",
+        "Tamamlandı (FAZ 10)",
+        "green",
+        ":material/check_circle:",
         ":material/query_stats:",
-        "İhtiyaç eğilimini tahmin eder ve diğer ajan çıktılarındaki çelişkileri denetler.",
+        "Kısa vadeli ihtiyaç/yoğunluk eğilimini tahmin eder ve diğer ajan çıktılarındaki çelişkileri denetler.",
     ),
 ]
 
@@ -102,6 +107,8 @@ active_agent_view = st.segmented_control(
         "Ekip koordinasyon (FAZ 07)",
         "Kaynak yönetim (FAZ 08)",
         "Rota hesaplama (FAZ 09)",
+        "Tahmin ajanı (FAZ 10)",
+        "Denetim ajanı (FAZ 10)",
     ],
     default="Ekip koordinasyon (FAZ 07)",
     key="active_expert_agent_view",
@@ -533,7 +540,7 @@ elif active_agent_view == "Kaynak yönetim (FAZ 08)":
             icon=":material/info:",
         )
 
-else:
+elif active_agent_view == "Rota hesaplama (FAZ 09)":
     st.subheader("Rota hesaplama ajanı (FAZ 09)", icon=":material/route:")
     st.caption(
         "Örnek İzmir yol ağı grafı üzerinde başlangıç ve hedef noktası seçin, ek kapalı yollar belirleyin ve "
@@ -762,6 +769,485 @@ else:
         st.warning(
             "\n".join(f"- {item}" for item in ROUTE_AGENT_LIMITATIONS),
             title="Rota hesaplama ajanı sınırlamaları",
+            icon=":material/info:",
+        )
+
+elif active_agent_view == "Tahmin ajanı (FAZ 10)":
+    st.subheader("İhtiyaç ve yoğunluk eğilimi tahmin ajanı (FAZ 10)", icon=":material/query_stats:")
+    st.caption(
+        "Kayıtlı ihbarlar üzerinden seçilen tahmin ufku (6–48 saat) boyunca yoğunluk eğilimini, "
+        "bölgesel sıcak noktaları ve kümülatif kaynak ihtiyacını simüle edin."
+    )
+
+    teams = _get_cached_field_teams()
+    depots = _get_cached_resource_depots()
+
+    if not incidents:
+        st.info(
+            "Kısa vadeli ihtiyaç ve yoğunluk tahmini üretebilmek için veritabanında en az bir ihbar bulunmalıdır. "
+            "İsterseniz güvenli simülasyon ihbarlarını tek tıkla yükleyebilirsiniz.",
+            title="Henüz kayıtlı ihbar yok",
+            icon=":material/info:",
+        )
+        if st.button(
+            "Örnek simülasyon ihbarlarını yükle",
+            key="forecast_agents_seed_incidents_btn",
+            icon=":material/add_circle:",
+            type="primary",
+        ):
+            inserted = seed_sample_incidents()
+            st.success(f"{inserted} adet örnek simülasyon ihbarı yüklendi.")
+            st.rerun()
+    else:
+        horizon_hours = st.segmented_control(
+            "Tahmin ufku (saat)",
+            options=list(FORECAST_HORIZON_OPTIONS),
+            default=24,
+            key="forecast_agent_horizon_hours",
+        )
+        if horizon_hours is None:
+            horizon_hours = 24
+
+        forecast = forecast_demand_and_trends(
+            incidents,
+            horizon_hours=int(horizon_hours),
+            depots=depots,
+            teams=teams,
+        )
+
+        fc_kpis = st.columns(4)
+        fc_kpis[0].metric(
+            "Genel eğilim yönü",
+            forecast.overall_trend_direction,
+            delta=f"{forecast.analyzed_incident_count} ihbar analiz edildi",
+            delta_color="off",
+            border=True,
+            height="stretch",
+        )
+        fc_kpis[1].metric(
+            "Tepe yoğunluk penceresi",
+            forecast.peak_window_label,
+            delta=f"Ort. indeks {forecast.overall_intensity_index:.1f} / 100",
+            delta_color="off",
+            border=True,
+            height="stretch",
+        )
+        fc_kpis[2].metric(
+            "Öngörülen tepe kişi yükü",
+            f"{forecast.projected_peak_affected_people} kişi",
+            delta=f"Mevcut {forecast.total_current_affected_people} kişi",
+            delta_color="off",
+            border=True,
+            height="stretch",
+        )
+        fc_kpis[3].metric(
+            "Ekip kapasite yükü",
+            f"%{forecast.team_capacity_utilization_pct:.1f}",
+            delta="Takviye değerlendir" if forecast.team_capacity_utilization_pct >= 85 else "Kapasite içi",
+            delta_color="off",
+            border=True,
+            height="stretch",
+        )
+
+        if any(rf.projected_shortfall > 0 for rf in forecast.resource_forecasts):
+            st.warning(
+                forecast.summary_rationale,
+                title=f"{forecast.horizon_hours} saatlik eğilim özeti (stok riski)",
+                icon=":material/trending_up:",
+            )
+        else:
+            st.info(
+                forecast.summary_rationale,
+                title=f"{forecast.horizon_hours} saatlik eğilim özeti",
+                icon=":material/query_stats:",
+            )
+
+        if forecast.warnings:
+            st.warning(
+                "\n".join(f"- {warn}" for warn in forecast.warnings),
+                title="Erken uyarı ve hazırlık bildirimleri",
+                icon=":material/warning:",
+            )
+
+        if forecast.time_buckets:
+            buckets_df = pd.DataFrame(
+                [
+                    {
+                        "window_label": b.window_label,
+                        "intensity_index": b.intensity_index,
+                        "projected_affected_people": b.projected_affected_people,
+                        "projected_incident_load": b.projected_incident_load,
+                        "intensity_level": b.intensity_level,
+                    }
+                    for b in forecast.time_buckets
+                ]
+            )
+            st.markdown("**Zaman dilimi bazında yoğunluk eğilimi**")
+            st.echarts_chart(
+                {
+                    "legend": {},
+                    "tooltip": {"trigger": "axis"},
+                    "dataset": {"source": buckets_df},
+                    "xAxis": {"type": "category"},
+                    "yAxis": [
+                        {"type": "value", "name": "Yoğunluk (0-100)", "max": 100},
+                        {"type": "value", "name": "Tahmini kişi"},
+                    ],
+                    "series": [
+                        {
+                            "type": "bar",
+                            "name": "Yoğunluk indeksi",
+                            "yAxisIndex": 0,
+                            "encode": {"x": "window_label", "y": "intensity_index"},
+                        },
+                        {
+                            "type": "line",
+                            "name": "Öngörülen kişi yükü",
+                            "yAxisIndex": 1,
+                            "smooth": True,
+                            "encode": {"x": "window_label", "y": "projected_affected_people"},
+                        },
+                    ],
+                },
+                alt=(
+                    f"{forecast.horizon_hours} saatlik zaman dilimlerinde öngörülen operasyon yoğunluk indeksi "
+                    f"ve kişi yükü eğilimi, tepe pencere {forecast.peak_window_label}"
+                ),
+            )
+
+        res_fc_df = pd.DataFrame(
+            [
+                {
+                    "label": rf.label,
+                    "unit": rf.unit,
+                    "projected_total_need": rf.projected_total_need,
+                    "current_available_stock": rf.current_available_stock,
+                    "projected_shortfall": rf.projected_shortfall,
+                    "projected_coverage_pct": rf.projected_coverage_pct,
+                    "estimated_depletion_hours": (
+                        f"~{rf.estimated_depletion_hours:.1f} saat"
+                        if rf.estimated_depletion_hours is not None
+                        else f">{forecast.horizon_hours} saat"
+                    ),
+                    "risk_status": rf.risk_status,
+                }
+                for rf in forecast.resource_forecasts
+            ]
+        )
+        st.markdown("**Kümülatif kaynak ihtiyacı ve stok dayanım tahmini**")
+        st.dataframe(
+            res_fc_df,
+            alt="Tahmin dönemi boyunca su, gıda, ilaç ve battaniye toplam ihtiyacı, mevcut stok ve dayanım süresi tablosu",
+            hide_index=True,
+            column_config={
+                "label": st.column_config.TextColumn("Kaynak"),
+                "unit": st.column_config.TextColumn("Birim"),
+                "projected_total_need": st.column_config.NumberColumn("Tahmini toplam ihtiyaç", format="%d"),
+                "current_available_stock": st.column_config.NumberColumn("Kullanılabilir stok", format="%d"),
+                "projected_shortfall": st.column_config.NumberColumn("Öngörülen açık", format="%d"),
+                "projected_coverage_pct": st.column_config.ProgressColumn(
+                    "Karşılama (%)",
+                    min_value=0,
+                    max_value=100,
+                    format="%.1f",
+                ),
+                "estimated_depletion_hours": st.column_config.TextColumn("Stok dayanım süresi"),
+                "risk_status": st.column_config.TextColumn("Stok durumu"),
+            },
+        )
+
+        detail_cols = st.columns(2)
+        with detail_cols[0]:
+            trend_df = pd.DataFrame(
+                [
+                    {
+                        "disaster_type": dt.disaster_type,
+                        "current_incident_count": dt.current_incident_count,
+                        "current_affected_people": dt.current_affected_people,
+                        "projected_peak_load": dt.projected_peak_load,
+                        "trend_direction": dt.trend_direction,
+                    }
+                    for dt in forecast.disaster_trends
+                ]
+            )
+            st.markdown("**Afet türüne göre eğilim**")
+            st.dataframe(
+                trend_df,
+                alt="Deprem, sel ve yangın türleri için ihbar sayısı, tepe yük ve eğilim yönü tablosu",
+                hide_index=True,
+                column_config={
+                    "disaster_type": st.column_config.TextColumn("Afet türü"),
+                    "current_incident_count": st.column_config.NumberColumn("İhbar", format="%d"),
+                    "current_affected_people": st.column_config.NumberColumn("Kişi", format="%d"),
+                    "projected_peak_load": st.column_config.NumberColumn("Tepe yük", format="%.2f"),
+                    "trend_direction": st.column_config.TextColumn("Eğilim"),
+                },
+            )
+
+        with detail_cols[1]:
+            hotspot_df = pd.DataFrame(
+                [
+                    {
+                        "district": hs.district,
+                        "incident_count": hs.incident_count,
+                        "affected_people": hs.affected_people,
+                        "avg_risk_score": hs.avg_risk_score,
+                        "projected_intensity_score": hs.projected_intensity_score,
+                        "priority_note": hs.priority_note,
+                    }
+                    for hs in forecast.hotspot_districts
+                ]
+            )
+            st.markdown("**Öncelikli sıcak nokta bölgeleri**")
+            st.dataframe(
+                hotspot_df,
+                alt="İlçe bazında ihbar yoğunluğu, ortalama risk puanı ve öncelikli takip notu tablosu",
+                hide_index=True,
+                column_config={
+                    "district": st.column_config.TextColumn("İlçe / bölge"),
+                    "incident_count": st.column_config.NumberColumn("İhbar", format="%d"),
+                    "affected_people": st.column_config.NumberColumn("Kişi", format="%d"),
+                    "avg_risk_score": st.column_config.NumberColumn("Ort. risk", format="%.1f"),
+                    "projected_intensity_score": st.column_config.ProgressColumn(
+                        "Yoğunluk",
+                        min_value=0,
+                        max_value=100,
+                        format="%.1f",
+                    ),
+                    "priority_note": st.column_config.TextColumn("Takip notu"),
+                },
+            )
+
+    show_forecast_limits = st.toggle(
+        "Tahmin ajanı varsayımlarını ve sınırlamalarını göster",
+        value=False,
+        key="show_forecast_agent_limitations",
+    )
+    if show_forecast_limits:
+        st.warning(
+            "\n".join(f"- {item}" for item in FORECAST_AGENT_LIMITATIONS),
+            title="Tahmin ajanı sınırlamaları",
+            icon=":material/info:",
+        )
+
+else:
+    st.subheader("Tutarlılık ve güvenlik denetim ajanı (FAZ 10)", icon=":material/fact_check:")
+    st.caption(
+        "Seçili ihbar için ekip (FAZ 07), kaynak (FAZ 08), rota (FAZ 09) ve tahmin (FAZ 10) "
+        "çıktılarını çapraz kontrol ederek çelişkileri, stok/ulaşım risklerini ve insan onayı kapısını denetleyin."
+    )
+
+    teams = _get_cached_field_teams()
+    depots = _get_cached_resource_depots()
+    road_nodes, road_segments = _get_cached_road_network()
+
+    if not incidents:
+        st.info(
+            "Çapraz denetim çalıştırabilmek için veritabanında en az bir ihbar bulunmalıdır. "
+            "İsterseniz güvenli simülasyon ihbarlarını tek tıkla yükleyebilirsiniz.",
+            title="Henüz kayıtlı ihbar yok",
+            icon=":material/info:",
+        )
+        if st.button(
+            "Örnek simülasyon ihbarlarını yükle",
+            key="audit_agents_seed_incidents_btn",
+            icon=":material/add_circle:",
+            type="primary",
+        ):
+            inserted = seed_sample_incidents()
+            st.success(f"{inserted} adet örnek simülasyon ihbarı yüklendi.")
+            st.rerun()
+    else:
+        incident_options = {
+            f"#{inc['id']} · [{inc['severity']}] {inc['disaster_type']} – {inc['title']} ({inc['location']})": inc
+            for inc in incidents
+        }
+        audit_ctrl_cols = st.columns([3, 1, 2], vertical_alignment="bottom")
+        selected_audit_label = audit_ctrl_cols[0].selectbox(
+            "Denetlenecek ihbarı seçin",
+            options=list(incident_options.keys()),
+            key="audit_agent_incident_select",
+        )
+        audit_support_days = audit_ctrl_cols[1].segmented_control(
+            "Destek süresi (gün)",
+            options=[1, 3, 5, 7],
+            default=3,
+            key="audit_agent_support_days",
+        )
+        if audit_support_days is None:
+            audit_support_days = 3
+
+        audit_opt_mode = audit_ctrl_cols[2].segmented_control(
+            "Rota modu",
+            options=list(OPTIMIZATION_MODES),
+            default="Güvenli Rota",
+            key="audit_agent_route_mode",
+        )
+        if audit_opt_mode is None:
+            audit_opt_mode = "Güvenli Rota"
+
+        node_name_by_id = {n.node_id: n.district for n in road_nodes}
+        selectable_audit_edges = {
+            f"{seg.edge_id} · {seg.road_name} ({node_name_by_id[seg.source]} ↔ {node_name_by_id[seg.target]})": seg.edge_id
+            for seg in road_segments
+            if seg.status != "Kapalı"
+        }
+        audit_closed_labels = st.multiselect(
+            "Denetim senaryosu için ek kapalı yollar (çelişki testi için isteğe bağlı)",
+            options=list(selectable_audit_edges.keys()),
+            default=[],
+            key="audit_agent_closed_edges",
+        )
+        audit_closed_ids = [selectable_audit_edges[label] for label in audit_closed_labels]
+
+        selected_incident = incident_options[selected_audit_label]
+        audit_report, team_rec, resource_plan, route_plan, _ = run_full_incident_audit(
+            selected_incident,
+            all_incidents=incidents,
+            support_days=int(audit_support_days),
+            horizon_hours=24,
+            optimization_mode=str(audit_opt_mode),
+            closed_edge_ids=audit_closed_ids,
+            teams=teams,
+            depots=depots,
+            nodes=road_nodes,
+            segments=road_segments,
+        )
+
+        aud_kpis = st.columns(4)
+        aud_kpis[0].metric(
+            "Denetim sonucu",
+            audit_report.overall_status,
+            delta=f"{len(audit_report.audited_agents)} ajan denetlendi",
+            delta_color="off",
+            border=True,
+            height="stretch",
+        )
+        aud_kpis[1].metric(
+            "Tutarlılık puanı",
+            f"{audit_report.consistency_score:.1f} / 100",
+            delta=f"{audit_report.passed_count} kontrol uygun",
+            delta_color="off",
+            border=True,
+            height="stretch",
+        )
+        aud_kpis[2].metric(
+            "Kritik çelişki",
+            str(audit_report.critical_count),
+            delta=f"{audit_report.warning_count} uyarı · {audit_report.info_count} bilgi",
+            delta_color="off",
+            border=True,
+            height="stretch",
+        )
+        aud_kpis[3].metric(
+            "İnsan onayı kapısı",
+            "Zorunlu" if audit_report.requires_human_approval else "İhlal",
+            delta="Otomatik sevk kapalı",
+            delta_color="off",
+            border=True,
+            height="stretch",
+        )
+
+        if audit_report.overall_status == "Revizyon Gerekli":
+            st.error(
+                audit_report.summary_rationale,
+                title=f"Revizyon gerekli – {audit_report.incident_title}",
+                icon=":material/error:",
+            )
+        elif audit_report.overall_status == "Koşullu / Uyarı Var":
+            st.warning(
+                audit_report.summary_rationale,
+                title=f"Koşullu onay / uyarı var – {audit_report.incident_title}",
+                icon=":material/warning:",
+            )
+        else:
+            st.success(
+                audit_report.summary_rationale,
+                title=f"İnsan onayına hazır – {audit_report.incident_title}",
+                icon=":material/verified:",
+            )
+
+        cross_summary_df = pd.DataFrame(
+            [
+                {
+                    "agent": "Ekip Koordinasyon (FAZ 07)",
+                    "summary": (
+                        f"{team_rec.primary_team.team.name} ({team_rec.primary_team.team.status}, "
+                        f"ETA ~{team_rec.primary_team.estimated_eta_minutes} dk)"
+                        if team_rec.primary_team is not None
+                        else "Uygun ekip bulunamadı"
+                    ),
+                },
+                {
+                    "agent": "Kaynak Yönetim (FAZ 08)",
+                    "summary": (
+                        f"%{resource_plan.overall_coverage_pct:.1f} karşılama · "
+                        f"{len(resource_plan.shortage_items)} eksik kalem · "
+                        f"{len(resource_plan.allocations)} depo tahsisi"
+                    ),
+                },
+                {
+                    "agent": "Rota Hesaplama (FAZ 09)",
+                    "summary": (
+                        f"Açık rota: ~{route_plan.primary_route.total_minutes:.0f} dk "
+                        f"({route_plan.primary_route.total_distance_km:.1f} km, "
+                        f"{route_plan.primary_route.risk_segment_count} riskli segment)"
+                        if route_plan.reachable and route_plan.primary_route is not None
+                        else f"Ulaşılamıyor ({len(route_plan.excluded_edges)} kapalı yol)"
+                    ),
+                },
+            ]
+        )
+        st.markdown("**Denetlenen ajan çıktıları özeti**")
+        st.dataframe(
+            cross_summary_df,
+            alt="Seçili ihbar için ekip, kaynak ve rota ajanlarının denetlenen temel çıktıları",
+            hide_index=True,
+            column_config={
+                "agent": st.column_config.TextColumn("Uzman ajan"),
+                "summary": st.column_config.TextColumn("Üretilen çıktı özeti"),
+            },
+        )
+
+        findings_df = pd.DataFrame(
+            [
+                {
+                    "check_code": f.check_code,
+                    "severity": f.severity,
+                    "category": f.category,
+                    "related_agents": ", ".join(f.related_agents),
+                    "title": f.title,
+                    "detail": f.detail,
+                    "recommended_action": f.recommended_action,
+                }
+                for f in audit_report.findings
+            ]
+        )
+        st.markdown("**Çapraz tutarlılık denetim bulguları**")
+        st.dataframe(
+            findings_df,
+            alt="Ekip, kaynak, rota ve tahmin çıktıları arasındaki çapraz denetim kontrolleri, önem derecesi ve önerilen aksiyonlar",
+            hide_index=True,
+            column_config={
+                "check_code": st.column_config.TextColumn("Kontrol"),
+                "severity": st.column_config.TextColumn("Önem"),
+                "category": st.column_config.TextColumn("Kategori"),
+                "related_agents": st.column_config.TextColumn("İlgili ajanlar"),
+                "title": st.column_config.TextColumn("Bulgu"),
+                "detail": st.column_config.TextColumn("Açıklama"),
+                "recommended_action": st.column_config.TextColumn("Önerilen aksiyon"),
+            },
+        )
+
+    show_audit_limits = st.toggle(
+        "Denetim ajanı kapsamını ve sınırlamalarını göster",
+        value=False,
+        key="show_audit_agent_limitations",
+    )
+    if show_audit_limits:
+        st.warning(
+            "\n".join(f"- {item}" for item in AUDIT_AGENT_LIMITATIONS),
+            title="Denetim ajanı sınırlamaları",
             icon=":material/info:",
         )
 

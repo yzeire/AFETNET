@@ -306,5 +306,45 @@ def test_uzman_ajanlar_route_planner_dijkstra_and_closed_roads(tmp_path, monkeyp
     assert any("statik simülasyon grafından" in msg.value.lower() for msg in at.warning)
 
 
+def test_uzman_ajanlar_forecast_and_audit_agents_faz10(tmp_path, monkeypatch) -> None:
+    """Uzman ajanlar sayfasında FAZ 10 tahmin ve denetim ajanlarının çalıştığını doğrular."""
+    temp_db = tmp_path / "apptest_faz10_agents.db"
+    monkeypatch.setattr("src.db.database.DEFAULT_DB_PATH", temp_db)
+
+    at = AppTest.from_file(APP_PATH, default_timeout=30).run()
+    at.switch_page("app_pages/uzman_ajanlar.py").run()
+    assert not at.exception
+
+    # Örnek simülasyon verilerini yükle
+    at.button(key="agents_seed_incidents_btn").click().run()
+    assert not at.exception
+
+    # 1. Tahmin ajanı (FAZ 10) görünümüne geç
+    at.segmented_control(key="active_expert_agent_view").set_value("Tahmin ajanı (FAZ 10)").run()
+    assert not at.exception
+    assert len(at.metric) == 4
+    assert len(at.echarts_chart) == 1
+    assert len(at.dataframe) == 3
+
+    # Tahmin ufkunu 48 saate çıkar ve sınırlamalar toggle'ını aç
+    at.segmented_control(key="forecast_agent_horizon_hours").set_value(48).run()
+    assert not at.exception
+    at.toggle(key="show_forecast_agent_limitations").set_value(True).run()
+    assert not at.exception
+    assert any("simülasyon tabanlı eğilim" in msg.value.lower() for msg in at.warning)
+
+    # 2. Denetim ajanı (FAZ 10) görünümüne geç
+    at.segmented_control(key="active_expert_agent_view").set_value("Denetim ajanı (FAZ 10)").run()
+    assert not at.exception
+    assert len(at.metric) == 4
+    assert len(at.dataframe) == 2
+
+    # Denetim sınırlamaları toggle'ını aç
+    at.toggle(key="show_audit_agent_limitations").set_value(True).run()
+    assert not at.exception
+    assert any("kural tabanlı çapraz denetim" in msg.value.lower() for msg in at.warning)
+
+
+
 
 
