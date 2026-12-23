@@ -229,3 +229,28 @@ def test_yonetim_paneli_explainable_risk_panel_and_limitations(tmp_path, monkeyp
     assert "sınırlamalar" in at.warning[0].value.lower()
 
 
+def test_uzman_ajanlar_team_coordinator_recommendation_and_roster(tmp_path, monkeypatch) -> None:
+    """Uzman ajanlar sayfasında FAZ 07 ekip koordinasyon ajanı önerilerini ve ekip listesini doğrular."""
+    temp_db = tmp_path / "apptest_team_agent.db"
+    monkeypatch.setattr("src.db.database.DEFAULT_DB_PATH", temp_db)
+
+    at = AppTest.from_file(APP_PATH, default_timeout=30).run()
+    at.switch_page("app_pages/uzman_ajanlar.py").run()
+    assert not at.exception
+
+    # Boş veritabanında örnek simülasyon verilerini yükle
+    at.button(key="agents_seed_incidents_btn").click().run()
+    assert not at.exception
+
+    assert len(at.metric) == 4
+    assert len(at.dataframe) == 1
+    assert any("uygunluk puanıyla" in msg.value for msg in at.info)
+
+    # Saha ekipleri veri seti ve sınırlamalar toggle'ını aç
+    at.toggle(key="show_field_teams_roster").set_value(True).run()
+    assert not at.exception
+    assert len(at.dataframe) == 2
+    assert any("simülasyon" in msg.value.lower() for msg in at.warning)
+
+
+

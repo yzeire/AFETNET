@@ -1,0 +1,200 @@
+[
+  {
+    "team_id": "AK-01",
+    "name": "İzmir AKUT-1 Arama Kurtarma Timi",
+    "team_type": "Arama-Kurtarma",
+    "supported_disasters": ["Deprem", "Sel"],
+    "base_location": "İzmir / Bayraklı",
+    "latitude": 38.4622,
+    "longitude": 27.1667,
+    "personnel_count": 18,
+    "capacity_people": 35,
+    "status": "Müsait",
+    "response_minutes": 8,
+    "capabilities": [
+      "Enkaz dinleme ve sismik sensör",
+      "Ağır beton kesme ve hidrolik ayırıcı",
+      "Kentsel arama-kurtarma (USAR)"
+    ]
+  },
+  {
+    "team_id": "AK-02",
+    "name": "Bornova Kentsel Arama Kurtarma Ekibi",
+    "team_type": "Arama-Kurtarma",
+    "supported_disasters": ["Deprem", "Yangın"],
+    "base_location": "İzmir / Bornova",
+    "latitude": 38.4697,
+    "longitude": 27.2137,
+    "personnel_count": 14,
+    "capacity_people": 25,
+    "status": "Müsait",
+    "response_minutes": 10,
+    "capabilities": [
+      "Hafif ve orta enkaz müdahalesi",
+      "Yüksekten halatlı kurtarma",
+      "Termal kamera ile tarama"
+    ]
+  },
+  {
+    "team_id": "AK-03",
+    "name": "Konak Ağır Kurtarma Müfrezesi",
+    "team_type": "Arama-Kurtarma",
+    "supported_disasters": ["Deprem"],
+    "base_location": "İzmir / Konak",
+    "latitude": 38.4189,
+    "longitude": 27.1287,
+    "personnel_count": 20,
+    "capacity_people": 40,
+    "status": "Görevde",
+    "response_minutes": 12,
+    "capabilities": [
+      "Ağır enkaz destekleme ve tahkimat",
+      "Arama köpeği timi",
+      "Gece aydınlatma kulesi"
+    ]
+  },
+  {
+    "team_id": "ST-01",
+    "name": "Karşıyaka Su Tahliye ve Bot Timi",
+    "team_type": "Su Tahliye",
+    "supported_disasters": ["Sel"],
+    "base_location": "İzmir / Karşıyaka",
+    "latitude": 38.4602,
+    "longitude": 27.1102,
+    "personnel_count": 12,
+    "capacity_people": 30,
+    "status": "Müsait",
+    "response_minutes": 9,
+    "capabilities": [
+      "Yüksek debili motopomp ve dalgıç pompa",
+      "Şişme kurtarma botu ile tahliye",
+      "Alt geçit ve bodrum su tahliyesi"
+    ]
+  },
+  {
+    "team_id": "ST-02",
+    "name": "Menemen Taşkın Müdahale Ekibi",
+    "team_type": "Su Tahliye",
+    "supported_disasters": ["Sel"],
+    "base_location": "İzmir / Menemen",
+    "latitude": 38.6061,
+    "longitude": 27.0694,
+    "personnel_count": 10,
+    "capacity_people": 20,
+    "status": "Hazırlıkta",
+    "response_minutes": 14,
+    "capabilities": [
+      "Kanal açma ve taşkın bariyeri kurulumu",
+      "Kırsal alan su tahliye pompaları",
+      "Arazi tipi tahliye aracı"
+    ]
+  },
+  {
+    "team_id": "IT-01",
+    "name": "Menderes Orman ve Kırsal İtfaiye Timi",
+    "team_type": "İtfaiye",
+    "supported_disasters": ["Yangın"],
+    "base_location": "İzmir / Menderes",
+    "latitude": 38.2544,
+    "longitude": 27.1319,
+    "personnel_count": 16,
+    "capacity_people": 35,
+    "status": "Müsait",
+    "response_minutes": 7,
+    "capabilities": [
+      "Arazöz ve yüksek basınçlı su-köpük müdahalesi",
+      "Yangın güvenlik koridoru açma",
+      "Soğutma ve rüzgâr yönü izleme"
+    ]
+  },
+  {
+    "team_id": "IT-02",
+    "name": "Urla Hızlı Müdahale İtfaiye Ekibi",
+    "team_type": "İtfaiye",
+    "supported_disasters": ["Yangın"],
+    "base_location": "İzmir / Urla",
+    "latitude": 38.3229,
+    "longitude": 26.7647,
+    "personnel_count": 12,
+    "capacity_people": 20,
+    "status": "Müsait",
+    "response_minutes": 10,
+    "capabilities": [
+      "Kırsal otluk ve yerleşim sınırı söndürme",
+      "Termal sıcak nokta tespiti",
+      "Köpüklü hızlı müdahale aracı"
+    ]
+  },
+  {
+    "team_id": "IT-03",
+    "name": "Bornova Sanayi İtfaiye ve Kimyasal Timi",
+    "team_type": "İtfaiye",
+    "supported_disasters": ["Yangın", "Deprem"],
+    "base_location": "İzmir / Bornova",
+    "latitude": 38.4697,
+    "longitude": 27.2137,
+    "personnel_count": 15,
+    "capacity_people": 30,
+    "status": "Hazırlıkta",
+    "response_minutes": 11,
+    "capabilities": [
+      "Endüstriyel yangın ve trafo müdahalesi",
+      "Doğalgaz ve kimyasal sızıntı güvenliği",
+      "Merdivenli kentsel kurtarma"
+    ]
+  },
+  {
+    "team_id": "SG-01",
+    "name": "Bayraklı UMKE Acil Sağlık ve Triyaj Ekibi",
+    "team_type": "Sağlık",
+    "supported_disasters": ["Deprem", "Sel", "Yangın"],
+    "base_location": "İzmir / Bayraklı",
+    "latitude": 38.4622,
+    "longitude": 27.1667,
+    "personnel_count": 10,
+    "capacity_people": 30,
+    "status": "Müsait",
+    "response_minutes": 6,
+    "capabilities": [
+      "Saha triyajı ve acil travma müdahalesi",
+      "Duman zehirlenmesi ve oksijen desteği",
+      "Tam donanımlı acil yardım ambulansı"
+    ]
+  },
+  {
+    "team_id": "SG-02",
+    "name": "Karşıyaka Mobil Sağlık ve Tahliye Destek Ekibi",
+    "team_type": "Sağlık",
+    "supported_disasters": ["Deprem", "Sel", "Yangın"],
+    "base_location": "İzmir / Karşıyaka",
+    "latitude": 38.4602,
+    "longitude": 27.1102,
+    "personnel_count": 8,
+    "capacity_people": 22,
+    "status": "Müsait",
+    "response_minutes": 8,
+    "capabilities": [
+      "Hipotermi ve boğulma acil müdahalesi",
+      "Yaşlı/hareket kısıtlı birey sağlık nakli",
+      "Mobil ilk yardım istasyonu"
+    ]
+  },
+  {
+    "team_id": "SG-03",
+    "name": "Menderes Kırsal Acil Sağlık Ekibi",
+    "team_type": "Sağlık",
+    "supported_disasters": ["Yangın", "Deprem", "Sel"],
+    "base_location": "İzmir / Menderes",
+    "latitude": 38.2544,
+    "longitude": 27.1319,
+    "personnel_count": 8,
+    "capacity_people": 20,
+    "status": "Hazırlıkta",
+    "response_minutes": 9,
+    "capabilities": [
+      "Yanık ve duman inhalasyonu ilk müdahalesi",
+      "Saha oksijen ve solunum desteği",
+      "4x4 kırsal ambulans"
+    ]
+  }
+]

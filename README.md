@@ -37,22 +37,23 @@ afetnet/
 │   ├── ana_ekran.py           # Sistem özeti, kapsam sınırı ve modül kartları
 │   ├── ihbar_sistemi.py       # İhbar ekleme, listeleme, detay, YZ sınıflandırma ve risk özeti (FAZ 03, 05, 06)
 │   ├── yonetim_paneli.py      # Canlı KPI, grafikler, YZ tür uyumu ve açıklanabilir risk analizi (FAZ 04–06)
-│   ├── uzman_ajanlar.py       # Uzman ajanlar ve onay akışı ekranı (iskelet)
+│   ├── uzman_ajanlar.py       # Ekip koordinasyon ajanı (FAZ 07) ve çoklu ajan onay akışı ekranı
 │   └── harita_simulasyon.py   # Harita ve afet simülasyonu ekranı (iskelet)
 ├── src/
 │   ├── config.py              # Uygulama sabitleri, güvenlik bildirimi ve modül tanımları
 │   ├── db/                    # SQLite veritabanı, risk puanı kalıcılığı ve yönetim paneli sorguları (FAZ 03–06)
 │   ├── models/                # Scikit-learn sınıflandırma ve açıklanabilir risk modelleri (FAZ 05–06)
-│   ├── agents/                # Uzman ajanlar ve LangGraph koordinasyonu (FAZ 07–11)
+│   ├── agents/                # Ekip koordinasyon ajanı (FAZ 07) ve diğer uzman ajanlar (FAZ 08–11)
 │   └── simulation/            # Harita ve afet simülasyonu bileşenleri (FAZ 12)
 ├── .streamlit/
 │   └── config.toml            # Açık/koyu tema ve görsel yapılandırma
-├── data/                      # Güvenli örnek eğitim veri seti ve yerel veritabanı dizini (FAZ 03, FAZ 05)
+├── data/                      # Örnek ihbar metinleri, saha ekipleri veri seti ve yerel SQLite DB (FAZ 03, 05, 07)
 ├── tests/
 │   ├── test_app.py            # Streamlit AppTest arayüz ve sayfa akış testleri
 │   ├── test_classifier.py     # Metin ön işleme ve Scikit-learn sınıflandırma birim testleri (FAZ 05)
 │   ├── test_db.py             # SQLite şema, kalıcılık ve yönetim paneli birim testleri
-│   └── test_risk_analyzer.py  # Açıklanabilir risk puanlama, öncelik ve sınırlama birim testleri (FAZ 06)
+│   ├── test_risk_analyzer.py  # Açıklanabilir risk puanlama, öncelik ve sınırlama birim testleri (FAZ 06)
+│   └── test_team_coordinator.py # Ekip koordinasyon ajanı eşleştirme ve gerekçe birim testleri (FAZ 07)
 ├── requirements.txt           # Python bağımlılıkları
 ├── ROADMAP.md                 # 14 fazlık / 12 oturumluk proje yol haritası
 └── GANTT_SEMASI.md            # Çarşamba & Cumartesi çalışma takvimi (Gantt şeması)
@@ -93,4 +94,5 @@ Proje planı [ROADMAP.md](./ROADMAP.md) ve **4 haftalık / 8 oturumluk** (haftad
 - **Tamamlanan (O3 / FAZ 04 – 16 Aralık 2026):** Yönetim paneli canlı KPI metrikleri, afet türü ve aciliyet dağılım grafikleri (`st.echarts_chart`), çoklu filtreler ve öncelikli ihbar listesi.
 - **Tamamlanan (O3 / FAZ 05 – 16 Aralık 2026):** Güvenli örnek ihbar eğitim/test veri seti (`data/sample_incident_texts.csv`), Türkçe metin ön işleme, TF-IDF + LogisticRegression ihbar sınıflandırma pipeline'ı, doğruluk/F1 değerlendirme metrikleri ve İhbar Sistemi / Yönetim Paneli entegrasyonu.
 - **Tamamlanan (O4 / FAZ 06 – 19 Aralık 2026):** Etkilenen kişi, ön aciliyet, afet türü ve kritik anahtar kelime faktörlerine dayalı açıklanabilir risk puanlama (`0–100`), `P1–P4` öncelik seviyesi ataması, SQLite `risk_score` kalıcılığı, faktör katkı grafiği/tablosu ve model sınırlamaları arayüzü.
-- **Sıradaki Adım (O5 / FAZ 07–09 – Kullanıcı İzni Bekliyor):** Ekip koordinasyon ajanı, kaynak yönetim ajanı ve Dijkstra tabanlı rota hesaplama ajanı.
+- **Tamamlanan (O5 / FAZ 07 – 23 Aralık 2026):** Örnek saha ekipleri veri seti (`data/sample_field_teams.json` – Arama-Kurtarma, Su Tahliye, İtfaiye, Sağlık), uzmanlık/müsaitlik/kapasite/konum yakınlığı puanlamalı ekip koordinasyon ajanı (`src/agents/team_coordinator.py`), destek ekibi ve gerekçe üretimi, `Uzman ajanlar` ekran entegrasyonu ve birim/arayüz testleri.
+- **Sıradaki Adım (O5 / FAZ 08 – Kullanıcı İzni Bekliyor):** Kaynak yönetim ajanı (su, gıda, ilaç, battaniye stok karşılaştırma ve eksik raporlama).
