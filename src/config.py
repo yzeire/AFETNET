@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 APP_NAME = "AFETNET"
-APP_VERSION = "0.10.0-o6"
+APP_VERSION = "0.11.0-o6"
 APP_SUBTITLE = "Yapay zekâ destekli afet yönetimi ve karar destek prototipi"
 
 SAFETY_NOTICE_TITLE = "Simülasyon ve karar destek kapsam sınırı"
@@ -56,9 +56,9 @@ SYSTEM_MODULES: tuple[ModuleCard, ...] = (
         title="Uzman ajanlar ve koordinasyon",
         phase="FAZ 07–11",
         icon=":material/hub:",
-        status_label="Kısmen aktif (FAZ 07–10)",
+        status_label="Tamamlandı (FAZ 07–11)",
         status_color="green",
-        summary="Ekip, kaynak, Dijkstra rota, kısa vadeli tahmin ve çapraz tutarlılık denetim ajanları aktif; LangGraph insan onay akışı FAZ 11'de eklenecek.",
+        summary="Ekip, kaynak, Dijkstra rota, tahmin ve denetim ajanları ile LangGraph insan onay akışı aktif.",
         page_path="app_pages/uzman_ajanlar.py",
     ),
     ModuleCard(

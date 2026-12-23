@@ -345,6 +345,61 @@ def test_uzman_ajanlar_forecast_and_audit_agents_faz10(tmp_path, monkeypatch) ->
     assert any("kural tabanlı çapraz denetim" in msg.value.lower() for msg in at.warning)
 
 
+def test_uzman_ajanlar_langgraph_coordination_and_human_approval_faz11(tmp_path, monkeypatch) -> None:
+    """Uzman ajanlar sayfasında FAZ 11 LangGraph koordinasyonu, revizyon ve insan onay akışını doğrular."""
+    from src.db import list_priority_incidents
+
+    temp_db = tmp_path / "apptest_faz11_langgraph.db"
+    monkeypatch.setattr("src.db.database.DEFAULT_DB_PATH", temp_db)
+
+    at = AppTest.from_file(APP_PATH, default_timeout=30).run()
+    at.switch_page("app_pages/uzman_ajanlar.py").run()
+    assert not at.exception
+
+    # Örnek simülasyon ihbarlarını yükle
+    at.button(key="agents_seed_incidents_btn").click().run()
+    assert not at.exception
+
+    # 1. LangGraph operasyon planı akışını başlat (insan onay kapısında duraklamalı)
+    at.button(key="lg_start_workflow_btn").click().run()
+    assert not at.exception
+    wf_result = at.session_state["langgraph_workflow_result"]
+    assert wf_result.awaiting_human_approval is True
+    assert wf_result.workflow_status == "İnsan Onayı Bekliyor"
+
+    # 2. Parametre değiştirip Revizyon İste düğmesine bas
+    at.segmented_control(key="lg_support_days").set_value(5).run()
+    at.text_input(key="lg_decision_note").set_value("5 günlük stok ile yeniden planlansın")
+    at.button(key="lg_revise_btn").click().run()
+    assert not at.exception
+    revised_result = at.session_state["langgraph_workflow_result"]
+    assert revised_result.awaiting_human_approval is True
+    assert revised_result.workflow_status == "Revizyon Sonrası Onay Bekliyor"
+    assert revised_result.draft_plan.revision_count == 1
+    assert revised_result.draft_plan.support_days == 5
+
+    # 3. Planı onayla ve SQLite durum senkronizasyonunu doğrula
+    at.text_input(key="lg_decision_note").set_value("Revize plan uygun, onaylandı.")
+    at.button(key="lg_approve_btn").click().run()
+    assert not at.exception
+    approved_result = at.session_state["langgraph_workflow_result"]
+    assert approved_result.awaiting_human_approval is False
+    assert approved_result.workflow_status == "Onaylandı"
+    assert any("onaylandı" in msg.value.lower() for msg in at.success)
+
+    saved_incidents = list_priority_incidents(db_path=temp_db)
+    approved_inc = next(
+        inc for inc in saved_incidents if inc["id"] == approved_result.draft_plan.incident_id
+    )
+    assert approved_inc["status"] == "Onaylandı"
+
+    # 4. LangGraph akış şeması ve sınırlamalar toggle'ını doğrula
+    at.toggle(key="show_langgraph_coordinator_limitations").set_value(True).run()
+    assert not at.exception
+    assert any("simülasyon koordinasyonu" in msg.value.lower() for msg in at.warning)
+
+
+
 
 
 

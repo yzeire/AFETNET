@@ -1,10 +1,11 @@
-"""Uzman ajanlar ve çoklu ajan koordinasyonu ekranı (FAZ 07–10 aktif, FAZ 11 onay bekliyor)."""
+"""Uzman ajanlar ve çoklu ajan koordinasyonu ekranı (FAZ 07–11 tamamlandı)."""
 
 import pandas as pd
 import streamlit as st
 
 from src.agents import (
     AUDIT_AGENT_LIMITATIONS,
+    COORDINATOR_AGENT_LIMITATIONS,
     FORECAST_AGENT_LIMITATIONS,
     FORECAST_HORIZON_OPTIONS,
     OPTIMIZATION_MODES,
@@ -16,6 +17,7 @@ from src.agents import (
     RoadNode,
     RoadSegment,
     calculate_route,
+    create_coordination_workflow,
     forecast_demand_and_trends,
     load_field_teams,
     load_resource_depots,
@@ -24,7 +26,7 @@ from src.agents import (
     recommend_team_for_incident,
     run_full_incident_audit,
 )
-from src.db import list_priority_incidents, seed_sample_incidents
+from src.db import list_priority_incidents, seed_sample_incidents, update_incident_status
 
 
 @st.cache_data(ttl=300)
@@ -1252,34 +1254,412 @@ else:
         )
 
 st.divider()
-st.subheader("LangGraph koordinasyon ve insan onay akışı", icon=":material/approval:")
+st.subheader("LangGraph koordinasyon ve insan onay akışı (FAZ 11)", icon=":material/approval:")
+st.caption(
+    "Beş uzman ajanı (Ekip, Kaynak, Rota, Tahmin, Denetim) LangGraph StateGraph iş akışında "
+    "birleştirerek operasyon taslağı oluşturun ve yetkili insan onay kapısından geçirin."
+)
+
+lg_teams = _get_cached_field_teams()
+lg_depots = _get_cached_resource_depots()
+lg_nodes, lg_segments = _get_cached_road_network()
+
+if "langgraph_coordinator_runner" not in st.session_state:
+    st.session_state["langgraph_coordinator_runner"] = create_coordination_workflow(
+        teams=lg_teams,
+        depots=lg_depots,
+        nodes=lg_nodes,
+        segments=lg_segments,
+    )
+
+lg_runner = st.session_state["langgraph_coordinator_runner"]
+lg_result = st.session_state.get("langgraph_workflow_result")
+
 with st.container(border=True):
     step_cols = st.columns(3)
+    if lg_result is None:
+        step_badges = [
+            ("Bekliyor", "gray", ":material/hourglass_empty:"),
+            ("Bekliyor", "gray", ":material/hourglass_empty:"),
+            ("Onay kapısı hazır", "blue", ":material/verified_user:"),
+        ]
+    else:
+        audit_st = lg_result.draft_plan.audit_status
+        audit_badge_color = (
+            "red"
+            if audit_st == "Revizyon Gerekli"
+            else ("orange" if audit_st == "Koşullu / Uyarı Var" else "green")
+        )
+        if lg_result.workflow_status == "Onaylandı":
+            gate_badge = ("Onaylandı", "green", ":material/check_circle:")
+        elif lg_result.workflow_status == "Reddedildi":
+            gate_badge = ("Reddedildi", "red", ":material/cancel:")
+        elif lg_result.draft_plan.revision_count > 0:
+            gate_badge = (
+                f"Revizyon #{lg_result.draft_plan.revision_count} · Onay bekliyor",
+                "orange",
+                ":material/edit_note:",
+            )
+        else:
+            gate_badge = ("İnsan onayı bekliyor", "orange", ":material/pending_actions:")
+
+        step_badges = [
+            (
+                f"Tamamlandı (Tur #{lg_result.draft_plan.revision_count})",
+                "green",
+                ":material/check_circle:",
+            ),
+            (audit_st, audit_badge_color, ":material/fact_check:"),
+            gate_badge,
+        ]
+
     approval_steps = [
         ("1. Taslak plan üretimi", "Uzman ajanların çıktıları ortak operasyon taslağında birleştirilir."),
-        ("2. Tutarlılık denetimi", "Denetim ajanı ekip, kaynak ve rota çelişkilerini kontrol eder."),
+        ("2. Tutarlılık denetimi", "Denetim ajanı ekip, kaynak, rota ve tahmin çelişkilerini kontrol eder."),
         ("3. Yetkili insan onayı", "Karar verici planı onaylamadan hiçbir aksiyon uygulanmaz."),
     ]
-    for col, (step_name, step_detail) in zip(step_cols, approval_steps):
+    for col, (step_name, step_detail), (b_label, b_color, b_icon) in zip(
+        step_cols, approval_steps, step_badges
+    ):
         with col.container(border=True, height="stretch"):
+            st.badge(b_label, icon=b_icon, color=b_color)
             st.markdown(f"**{step_name}**")
             st.caption(step_detail)
 
     st.space("small")
-    with st.container(horizontal=True):
-        st.button(
-            "Operasyon planı oluştur (FAZ 11)",
-            icon=":material/play_arrow:",
-            type="primary",
-            disabled=True,
+
+    if not incidents:
+        st.info(
+            "LangGraph çoklu ajan koordinasyon akışını başlatmak için en az bir ihbar kaydı gerekir. "
+            "Yukarıdaki bölümden örnek simülasyon ihbarlarını yükleyebilirsiniz.",
+            title="Koordinasyon için kayıtlı ihbar bekleniyor",
+            icon=":material/info:",
         )
-        st.button(
-            "Planı onayla",
-            icon=":material/check_circle:",
-            disabled=True,
+    else:
+        lg_incident_options = {
+            f"#{inc['id']} · [{inc['severity']}] {inc['disaster_type']} – {inc['title']} ({inc['location']})": inc
+            for inc in incidents
+        }
+        lg_ctrl_cols = st.columns([3, 1, 1, 2], vertical_alignment="bottom")
+        lg_selected_label = lg_ctrl_cols[0].selectbox(
+            "Koordinasyon planı üretilecek ihbarı seçin",
+            options=list(lg_incident_options.keys()),
+            key="lg_incident_select",
         )
-        st.button(
-            "Revizyon iste",
-            icon=":material/edit_note:",
-            disabled=True,
+        lg_support_days = lg_ctrl_cols[1].segmented_control(
+            "Destek (gün)",
+            options=[1, 3, 5, 7],
+            default=3,
+            key="lg_support_days",
         )
+        if lg_support_days is None:
+            lg_support_days = 3
+
+        lg_horizon_hours = lg_ctrl_cols[2].segmented_control(
+            "Ufuk (saat)",
+            options=list(FORECAST_HORIZON_OPTIONS),
+            default=24,
+            key="lg_horizon_hours",
+        )
+        if lg_horizon_hours is None:
+            lg_horizon_hours = 24
+
+        lg_route_mode = lg_ctrl_cols[3].segmented_control(
+            "Rota modu",
+            options=list(OPTIMIZATION_MODES),
+            default="Güvenli Rota",
+            key="lg_route_mode",
+        )
+        if lg_route_mode is None:
+            lg_route_mode = "Güvenli Rota"
+
+        lg_node_name_by_id = {n.node_id: n.district for n in lg_nodes}
+        lg_selectable_edges = {
+            f"{seg.edge_id} · {seg.road_name} ({lg_node_name_by_id[seg.source]} ↔ {lg_node_name_by_id[seg.target]})": seg.edge_id
+            for seg in lg_segments
+            if seg.status != "Kapalı"
+        }
+        lg_closed_labels = st.multiselect(
+            "Koordinasyon senaryosu için ek kapalı yollar (isteğe bağlı)",
+            options=list(lg_selectable_edges.keys()),
+            default=[],
+            key="lg_closed_edges",
+        )
+        lg_closed_ids = [lg_selectable_edges[label] for label in lg_closed_labels]
+
+        with st.container(horizontal=True):
+            start_clicked = st.button(
+                "Operasyon planı oluştur (LangGraph)",
+                key="lg_start_workflow_btn",
+                icon=":material/play_arrow:",
+                type="primary",
+            )
+            reset_clicked = st.button(
+                "Akışı sıfırla",
+                key="lg_reset_workflow_btn",
+                icon=":material/restart_alt:",
+                disabled=lg_result is None,
+            )
+
+        if start_clicked:
+            selected_lg_incident = lg_incident_options[lg_selected_label]
+            lg_result = lg_runner.start_workflow(
+                selected_lg_incident,
+                all_incidents=incidents,
+                support_days=int(lg_support_days),
+                horizon_hours=int(lg_horizon_hours),
+                optimization_mode=str(lg_route_mode),
+                closed_edge_ids=lg_closed_ids,
+            )
+            st.session_state["langgraph_workflow_result"] = lg_result
+            st.rerun()
+
+        if reset_clicked:
+            st.session_state.pop("langgraph_workflow_result", None)
+            st.rerun()
+
+        if lg_result is not None:
+            draft = lg_result.draft_plan
+            st.divider()
+
+            lg_kpis = st.columns(4)
+            lg_kpis[0].metric(
+                "Akış durumu",
+                lg_result.workflow_status,
+                delta=f"Revizyon #{draft.revision_count} · {lg_result.thread_id}",
+                delta_color="off",
+                border=True,
+                height="stretch",
+            )
+            lg_kpis[1].metric(
+                "Denetim tutarlılığı",
+                f"{draft.audit_consistency_score:.1f} / 100",
+                delta=draft.audit_status,
+                delta_color="off",
+                border=True,
+                height="stretch",
+            )
+            lg_kpis[2].metric(
+                "Kaynak karşılama",
+                f"%{draft.resource_coverage_pct:.1f}",
+                delta=f"{draft.resource_shortage_count} eksik · {draft.support_days} gün",
+                delta_color="off",
+                border=True,
+                height="stretch",
+            )
+            lg_kpis[3].metric(
+                "Rota süresi",
+                f"~{draft.route_minutes:.0f} dk" if draft.route_reachable and draft.route_minutes is not None else "Ulaşılamıyor",
+                delta=draft.optimization_mode,
+                delta_color="off",
+                border=True,
+                height="stretch",
+            )
+
+            if lg_result.workflow_status == "Onaylandı":
+                st.success(
+                    (
+                        f"Operasyon planı onaylandı. {draft.executive_summary} "
+                        f"Onaylayan: {lg_result.final_decision.reviewer_name} "
+                        f"({lg_result.final_decision.decided_at})."
+                        if lg_result.final_decision is not None
+                        else f"Operasyon planı onaylandı. {draft.executive_summary}"
+                    ),
+                    title=f"Operasyon planı onaylandı – {draft.incident_title}",
+                    icon=":material/check_circle:",
+                )
+            elif lg_result.workflow_status == "Reddedildi":
+                st.error(
+                    (
+                        f"Plan {lg_result.final_decision.reviewer_name} tarafından reddedildi. "
+                        f"Not: {lg_result.final_decision.note or 'Ek not belirtilmedi.'}"
+                        if lg_result.final_decision is not None
+                        else "Operasyon planı reddedildi."
+                    ),
+                    title=f"Operasyon planı reddedildi – {draft.incident_title}",
+                    icon=":material/cancel:",
+                )
+            elif draft.audit_critical_count > 0 or draft.audit_warning_count > 0:
+                st.warning(
+                    draft.executive_summary,
+                    title=f"İnsan onayı bekleniyor (Denetim uyarısı var) – {draft.incident_title}",
+                    icon=":material/pending_actions:",
+                )
+            else:
+                st.info(
+                    draft.executive_summary,
+                    title=f"İnsan onayı bekleniyor – {draft.incident_title}",
+                    icon=":material/pending_actions:",
+                )
+
+            plan_summary_df = pd.DataFrame(
+                [
+                    {"module": "Ekip Koordinasyon (FAZ 07)", "output": draft.primary_team_summary},
+                    {"module": "Destek Ekipleri (FAZ 07)", "output": draft.support_teams_summary},
+                    {"module": "Kaynak Yönetim (FAZ 08)", "output": draft.resource_summary},
+                    {"module": "Rota Hesaplama (FAZ 09)", "output": draft.route_summary},
+                    {
+                        "module": "Tahmin Ajanı (FAZ 10)",
+                        "output": f"{draft.forecast_trend_direction} · Tepe pencere: {draft.forecast_peak_window}",
+                    },
+                    {
+                        "module": "Denetim Ajanı (FAZ 10)",
+                        "output": f"{draft.audit_status} ({draft.audit_consistency_score:.1f}/100) · {draft.audit_summary}",
+                    },
+                ]
+            )
+            st.markdown("**Birleştirilmiş operasyon taslağı (5 uzman ajan çıktısı)**")
+            st.dataframe(
+                plan_summary_df,
+                alt="LangGraph koordinasyon akışında birleştirilen ekip, kaynak, rota, tahmin ve denetim çıktıları tablosu",
+                hide_index=True,
+                column_config={
+                    "module": st.column_config.TextColumn("Ajan / katman"),
+                    "output": st.column_config.TextColumn("Önerilen operasyon çıktısı"),
+                },
+            )
+
+            if lg_result.awaiting_human_approval:
+                with st.container(border=True):
+                    st.markdown("**Yetkili insan onay kapısı (LangGraph `interrupt` bekleme noktası)**")
+                    st.caption(
+                        "Planı onaylayabilir, yukarıdaki parametreleri değiştirip revizyon isteyebilir "
+                        "veya planı reddedebilirsiniz. Revizyon istendiğinde LangGraph akışı uzman ajanları "
+                        "güncel parametrelerle yeniden çalıştırır."
+                    )
+                    gate_cols = st.columns([2, 3])
+                    reviewer_name = gate_cols[0].text_input(
+                        "Yetkili karar verici adı",
+                        value="AFETNET Operasyon Koordinatörü",
+                        key="lg_reviewer_name",
+                    )
+                    decision_note = gate_cols[1].text_input(
+                        "Karar veya revizyon gerekçesi",
+                        placeholder="Örn. Destek süresi 5 güne çıkarılarak yeniden planlansın veya onaylandı.",
+                        key="lg_decision_note",
+                    )
+                    sync_db_status = st.checkbox(
+                        "Plan onaylandığında ihbar durumunu SQLite veritabanında 'Onaylandı' olarak güncelle",
+                        value=True,
+                        key="lg_sync_db_status",
+                    )
+
+                    with st.container(horizontal=True):
+                        approve_btn = st.button(
+                            "Planı onayla",
+                            key="lg_approve_btn",
+                            icon=":material/check_circle:",
+                            type="primary",
+                        )
+                        revise_btn = st.button(
+                            "Revizyon iste",
+                            key="lg_revise_btn",
+                            icon=":material/edit_note:",
+                        )
+                        reject_btn = st.button(
+                            "Planı reddet",
+                            key="lg_reject_btn",
+                            icon=":material/cancel:",
+                        )
+
+                    if approve_btn:
+                        updated_res = lg_runner.submit_human_decision(
+                            lg_result.thread_id,
+                            decision="Onayla",
+                            reviewer_name=reviewer_name,
+                            note=decision_note,
+                        )
+                        if sync_db_status and draft.incident_id is not None:
+                            update_incident_status(draft.incident_id, "Onaylandı")
+                        st.session_state["langgraph_workflow_result"] = updated_res
+                        st.rerun()
+
+                    if revise_btn:
+                        updated_res = lg_runner.submit_human_decision(
+                            lg_result.thread_id,
+                            decision="Revizyon İste",
+                            reviewer_name=reviewer_name,
+                            note=decision_note,
+                            support_days=int(lg_support_days),
+                            horizon_hours=int(lg_horizon_hours),
+                            optimization_mode=str(lg_route_mode),
+                            closed_edge_ids=lg_closed_ids,
+                        )
+                        st.session_state["langgraph_workflow_result"] = updated_res
+                        st.rerun()
+
+                    if reject_btn:
+                        updated_res = lg_runner.submit_human_decision(
+                            lg_result.thread_id,
+                            decision="Reddet",
+                            reviewer_name=reviewer_name,
+                            note=decision_note,
+                        )
+                        st.session_state["langgraph_workflow_result"] = updated_res
+                        st.rerun()
+
+            trace_df = pd.DataFrame(
+                [
+                    {
+                        "step_order": item.step_order,
+                        "node_name": item.node_name,
+                        "agent_label": item.agent_label,
+                        "status": item.status,
+                        "summary": item.summary,
+                    }
+                    for item in lg_result.execution_trace
+                ]
+            )
+            st.markdown("**LangGraph düğüm yürütme izi**")
+            st.dataframe(
+                trace_df,
+                alt="LangGraph koordinasyon grafındaki düğümlerin çalışma sırası, durumu ve özet çıktıları",
+                hide_index=True,
+                column_config={
+                    "step_order": st.column_config.NumberColumn("Adım", format="%d"),
+                    "node_name": st.column_config.TextColumn("Düğüm"),
+                    "agent_label": st.column_config.TextColumn("Ajan / aşama"),
+                    "status": st.column_config.TextColumn("Durum"),
+                    "summary": st.column_config.TextColumn("Özet"),
+                },
+            )
+
+            if lg_result.decision_history:
+                history_df = pd.DataFrame(
+                    [
+                        {
+                            "revision_round": rec.revision_round,
+                            "decision": rec.decision,
+                            "reviewer_name": rec.reviewer_name,
+                            "note": rec.note or "—",
+                            "decided_at": rec.decided_at,
+                        }
+                        for rec in lg_result.decision_history
+                    ]
+                )
+                st.markdown("**İnsan onay ve revizyon karar geçmişi**")
+                st.dataframe(
+                    history_df,
+                    alt="Yetkili karar vericinin bu koordinasyon oturumunda verdiği onay, revizyon ve ret kararları",
+                    hide_index=True,
+                    column_config={
+                        "revision_round": st.column_config.NumberColumn("Tur", format="%d"),
+                        "decision": st.column_config.TextColumn("Karar"),
+                        "reviewer_name": st.column_config.TextColumn("Yetkili"),
+                        "note": st.column_config.TextColumn("Not"),
+                        "decided_at": st.column_config.TextColumn("Zaman (UTC)"),
+                    },
+                )
+
+show_langgraph_limits = st.toggle(
+    "LangGraph akış şemasını ve koordinatör sınırlamalarını göster",
+    value=False,
+    key="show_langgraph_coordinator_limitations",
+)
+if show_langgraph_limits:
+    st.code(lg_runner.get_graph_mermaid(), language="mermaid")
+    st.warning(
+        "\n".join(f"- {item}" for item in COORDINATOR_AGENT_LIMITATIONS),
+        title="LangGraph koordinasyon ajanı sınırlamaları",
+        icon=":material/info:",
+    )

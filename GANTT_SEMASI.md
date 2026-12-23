@@ -5,8 +5,8 @@ Bu plan, [ROADMAP.md](./ROADMAP.md) içindeki **14 fazlık** geliştirme yol har
 - **Başlangıç:** 9 Aralık 2026 (Çarşamba)
 - **Bitiş:** 2 Ocak 2027 (Cumartesi)
 - **Toplam Süre:** 4 hafta / 8 oturum (haftada 2 oturum: Çarşamba & Cumartesi)
-- **Güncel Oturum:** O6 – 26 Aralık 2026 (Cumartesi) (FAZ 10 tamamlandı, FAZ 11 onay bekliyor)
-- **Hedef:** AFETNET v1.0 (`10 / 14 faz tamamlandı`)
+- **Güncel Oturum:** O6 – 26 Aralık 2026 (Cumartesi) (FAZ 10–11 tamamlandı, FAZ 12 onay bekliyor)
+- **Hedef:** AFETNET v1.0 (`11 / 14 faz tamamlandı`)
 
 ---
 
@@ -30,8 +30,8 @@ gantt
 
     section 3. Hafta – Uzman Ajanlar ve Koordinasyon (O5–O6)
     O5 | FAZ 07 Ekip + FAZ 08 Kaynak + FAZ 09 Rota Ajanı        :done, o5, 2026-12-23, 1d
-    O6 | FAZ 10 Tahmin/Denetim + FAZ 11 LangGraph Akışı         :active, o6, 2026-12-26, 1d
-    M3 | Uzman Ajanlar ve İnsan Onaylı Akış Tamamlandı          :milestone, m3, 2026-12-26, 0d
+    O6 | FAZ 10 Tahmin/Denetim + FAZ 11 LangGraph Akışı         :done, o6, 2026-12-26, 1d
+    M3 | Uzman Ajanlar ve İnsan Onaylı Akış Tamamlandı          :done, milestone, m3, 2026-12-26, 0d
 
     section 4. Hafta – Harita, Test ve Teslim (O7–O8)
     O7 | FAZ 12 Folium Harita ve Afet Simülasyonları            :o7, 2026-12-30, 1d
@@ -51,7 +51,7 @@ gantt
 | **O3** | 2026-12-16 | Çarşamba | FAZ 03, FAZ 04, FAZ 05 | İhbar formu, listeleme, detay/kalıcılık testleri + yönetim paneli ve öncelikli liste + Scikit-learn ihbar sınıflandırma modeli | İhbar sistemi, yönetim paneli ve sınıflandırma YZ hazır | Tamamlandı |
 | **O4** | 2026-12-19 | Cumartesi | FAZ 06 | Açıklanabilir risk puanlama, faktör katkıları, model sınırlamaları arayüzü ve testler | Açıklanabilir risk analizi çalışır | Tamamlandı |
 | **O5** | 2026-12-23 | Çarşamba | FAZ 07, FAZ 08, FAZ 09 | Ekip eşleştirme ajanı + kaynak/stok ajanı + Dijkstra rota hesaplama ajanı | — | Tamamlandı |
-| **O6** | 2026-12-26 | Cumartesi | FAZ 10, FAZ 11 | Tahmin & denetim ajanları (tamamlandı) + LangGraph çoklu ajan koordinasyonu ve insan onay akışı (onay bekliyor) | Uzman ajanlar ve insan onaylı akış tamamlanır | Devam Ediyor (FAZ 10 ✓) |
+| **O6** | 2026-12-26 | Cumartesi | FAZ 10, FAZ 11 | Tahmin & denetim ajanları + LangGraph çoklu ajan koordinasyonu ve insan onay akışı | Uzman ajanlar ve insan onaylı akış tamamlanır | Tamamlandı |
 | **O7** | 2026-12-30 | Çarşamba | FAZ 12 | Folium harita entegrasyonu; deprem, sel ve yangın simülasyonları | Harita ve üç afet simülasyonu çalışır | Planlandı |
 | **O8** | 2027-01-02 | Cumartesi | FAZ 13, FAZ 14 | Uçtan uca testler, hata giderme, README, mimari belge, sunum, `v1.0` | AFETNET v1.0 teslimi | Planlandı |
 
@@ -72,7 +72,7 @@ Durum | Faz / Aşama                  | H1 (9-12 Ara) | H2 (16-19 Ara) | H3 (23-
 [✓]   | FAZ 08: Kaynak Yönetim Ajanı |               |                | █              |
 [✓]   | FAZ 09: Rota Hesaplama Ajanı |               |                | █              |
 [✓]   | FAZ 10: Tahmin & Denetim     |               |                |  █             |
-[ ]   | FAZ 11: Çoklu Ajan (LangGr.) |               |                |  █             |
+[✓]   | FAZ 11: Çoklu Ajan (LangGr.) |               |                |  █             |
 [ ]   | FAZ 12: Harita & Simülasyon  |               |                |                | █
 [ ]   | FAZ 13: Test & İyileştirme   |               |                |                |  █
 [ ]   | FAZ 14: Dokümantasyon & v1.0 |               |                |                |  █
