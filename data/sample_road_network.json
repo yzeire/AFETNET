@@ -1,0 +1,378 @@
+{
+  "nodes": [
+    {
+      "node_id": "IZM-BAYRAKLI",
+      "name": "Bayraklı Bölge Merkezi",
+      "district": "Bayraklı",
+      "location": "İzmir / Bayraklı",
+      "latitude": 38.4622,
+      "longitude": 27.1667,
+      "node_type": "Lojistik / Ekip Merkezi"
+    },
+    {
+      "node_id": "IZM-BORNOVA",
+      "name": "Bornova Ana İkmal Merkezi",
+      "district": "Bornova",
+      "location": "İzmir / Bornova",
+      "latitude": 38.4697,
+      "longitude": 27.2137,
+      "node_type": "Lojistik / Ekip Merkezi"
+    },
+    {
+      "node_id": "IZM-KONAK",
+      "name": "Konak Merkez Kavşağı",
+      "district": "Konak",
+      "location": "İzmir / Konak",
+      "latitude": 38.4189,
+      "longitude": 27.1287,
+      "node_type": "Lojistik / Ekip Merkezi"
+    },
+    {
+      "node_id": "IZM-KARSIYAKA",
+      "name": "Karşıyaka Kuzey Lojistik Noktası",
+      "district": "Karşıyaka",
+      "location": "İzmir / Karşıyaka",
+      "latitude": 38.4602,
+      "longitude": 27.1102,
+      "node_type": "Lojistik / Ekip Merkezi"
+    },
+    {
+      "node_id": "IZM-CIGLI",
+      "name": "Çiğli Çevre Yolu Kavşağı",
+      "district": "Çiğli",
+      "location": "İzmir / Çiğli",
+      "latitude": 38.4961,
+      "longitude": 27.0617,
+      "node_type": "Kavşak / Bağlantı"
+    },
+    {
+      "node_id": "IZM-MENEMEN",
+      "name": "Menemen Kuzey Destek Noktası",
+      "district": "Menemen",
+      "location": "İzmir / Menemen",
+      "latitude": 38.6061,
+      "longitude": 27.0694,
+      "node_type": "Lojistik / Ekip Merkezi"
+    },
+    {
+      "node_id": "IZM-BUCA",
+      "name": "Buca Çevre Yolu Bağlantısı",
+      "district": "Buca",
+      "location": "İzmir / Buca",
+      "latitude": 38.3886,
+      "longitude": 27.1753,
+      "node_type": "İlçe Merkezi"
+    },
+    {
+      "node_id": "IZM-GAZIEMIR",
+      "name": "Gaziemir Güney Koridor Kavşağı",
+      "district": "Gaziemir",
+      "location": "İzmir / Gaziemir",
+      "latitude": 38.3231,
+      "longitude": 27.1292,
+      "node_type": "Kavşak / Bağlantı"
+    },
+    {
+      "node_id": "IZM-MENDERES",
+      "name": "Menderes Güney Kırsal Merkezi",
+      "district": "Menderes",
+      "location": "İzmir / Menderes",
+      "latitude": 38.2544,
+      "longitude": 27.1319,
+      "node_type": "Lojistik / Ekip Merkezi"
+    },
+    {
+      "node_id": "IZM-BALCOVA",
+      "name": "Balçova Batı Otoyol Kavşağı",
+      "district": "Balçova",
+      "location": "İzmir / Balçova",
+      "latitude": 38.3911,
+      "longitude": 27.0439,
+      "node_type": "Kavşak / Bağlantı"
+    },
+    {
+      "node_id": "IZM-URLA",
+      "name": "Urla Batı Kıyı Destek Noktası",
+      "district": "Urla",
+      "location": "İzmir / Urla",
+      "latitude": 38.3229,
+      "longitude": 26.7647,
+      "node_type": "Lojistik / Ekip Merkezi"
+    },
+    {
+      "node_id": "IZM-KEMALPASA",
+      "name": "Kemalpaşa Doğu Bağlantı Noktası",
+      "district": "Kemalpaşa",
+      "location": "İzmir / Kemalpaşa",
+      "latitude": 38.4264,
+      "longitude": 27.4172,
+      "node_type": "İlçe Merkezi"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "R-01",
+      "source": "IZM-BAYRAKLI",
+      "target": "IZM-BORNOVA",
+      "road_name": "Ankara Caddesi (Bayraklı–Bornova)",
+      "distance_km": 5.4,
+      "travel_minutes": 9.0,
+      "road_type": "Ana Arter",
+      "status": "Açık",
+      "risk_penalty_minutes": 0.0,
+      "closure_reason": ""
+    },
+    {
+      "edge_id": "R-02",
+      "source": "IZM-BAYRAKLI",
+      "target": "IZM-KONAK",
+      "road_name": "Altınyol Sahil Bulvarı",
+      "distance_km": 6.8,
+      "travel_minutes": 11.0,
+      "road_type": "Ana Arter",
+      "status": "Kapalı",
+      "risk_penalty_minutes": 0.0,
+      "closure_reason": "Simülasyon: Alt geçit su baskını ve enkaz temizliği nedeniyle geçici kapalı."
+    },
+    {
+      "edge_id": "R-03",
+      "source": "IZM-BAYRAKLI",
+      "target": "IZM-KARSIYAKA",
+      "road_name": "Anadolu Caddesi (Bayraklı–Karşıyaka)",
+      "distance_km": 6.2,
+      "travel_minutes": 10.0,
+      "road_type": "Ana Arter",
+      "status": "Açık",
+      "risk_penalty_minutes": 0.0,
+      "closure_reason": ""
+    },
+    {
+      "edge_id": "R-04",
+      "source": "IZM-BORNOVA",
+      "target": "IZM-KARSIYAKA",
+      "road_name": "İzmir Çevre Yolu (O-30) Kuzey Tüneli",
+      "distance_km": 11.5,
+      "travel_minutes": 12.0,
+      "road_type": "Otoyol",
+      "status": "Açık",
+      "risk_penalty_minutes": 0.0,
+      "closure_reason": ""
+    },
+    {
+      "edge_id": "R-05",
+      "source": "IZM-BORNOVA",
+      "target": "IZM-BUCA",
+      "road_name": "İzmir Çevre Yolu (O-30) Doğu Hattı",
+      "distance_km": 11.2,
+      "travel_minutes": 13.0,
+      "road_type": "Otoyol",
+      "status": "Açık",
+      "risk_penalty_minutes": 0.0,
+      "closure_reason": ""
+    },
+    {
+      "edge_id": "R-06",
+      "source": "IZM-BORNOVA",
+      "target": "IZM-KEMALPASA",
+      "road_name": "İzmir–Ankara Karayolu (D-300)",
+      "distance_km": 22.5,
+      "travel_minutes": 21.0,
+      "road_type": "Ana Arter",
+      "status": "Açık",
+      "risk_penalty_minutes": 0.0,
+      "closure_reason": ""
+    },
+    {
+      "edge_id": "R-07",
+      "source": "IZM-BAYRAKLI",
+      "target": "IZM-BUCA",
+      "road_name": "Şehitler ve Yeşildere Bağlantı Yolu",
+      "distance_km": 10.4,
+      "travel_minutes": 16.0,
+      "road_type": "Ana Arter",
+      "status": "Riskli",
+      "risk_penalty_minutes": 6.0,
+      "closure_reason": "Simülasyon: Yoğun trafik ve kısmi şerit daralması."
+    },
+    {
+      "edge_id": "R-08",
+      "source": "IZM-KONAK",
+      "target": "IZM-BUCA",
+      "road_name": "Yeşildere Caddesi (Konak–Buca)",
+      "distance_km": 7.5,
+      "travel_minutes": 12.0,
+      "road_type": "Ana Arter",
+      "status": "Açık",
+      "risk_penalty_minutes": 0.0,
+      "closure_reason": ""
+    },
+    {
+      "edge_id": "R-09",
+      "source": "IZM-KONAK",
+      "target": "IZM-BALCOVA",
+      "road_name": "Mustafa Kemal Sahil Bulvarı",
+      "distance_km": 9.1,
+      "travel_minutes": 13.0,
+      "road_type": "Ana Arter",
+      "status": "Açık",
+      "risk_penalty_minutes": 0.0,
+      "closure_reason": ""
+    },
+    {
+      "edge_id": "R-10",
+      "source": "IZM-KONAK",
+      "target": "IZM-GAZIEMIR",
+      "road_name": "Akçay Caddesi Kuzey (Konak–Gaziemir)",
+      "distance_km": 12.6,
+      "travel_minutes": 18.0,
+      "road_type": "Ana Arter",
+      "status": "Açık",
+      "risk_penalty_minutes": 0.0,
+      "closure_reason": ""
+    },
+    {
+      "edge_id": "R-11",
+      "source": "IZM-KARSIYAKA",
+      "target": "IZM-CIGLI",
+      "road_name": "Anadolu Caddesi (Karşıyaka–Çiğli)",
+      "distance_km": 7.8,
+      "travel_minutes": 11.0,
+      "road_type": "Ana Arter",
+      "status": "Açık",
+      "risk_penalty_minutes": 0.0,
+      "closure_reason": ""
+    },
+    {
+      "edge_id": "R-12",
+      "source": "IZM-CIGLI",
+      "target": "IZM-MENEMEN",
+      "road_name": "Çanakkale Asfaltı (D-550)",
+      "distance_km": 15.2,
+      "travel_minutes": 17.0,
+      "road_type": "Ana Arter",
+      "status": "Açık",
+      "risk_penalty_minutes": 0.0,
+      "closure_reason": ""
+    },
+    {
+      "edge_id": "R-13",
+      "source": "IZM-BORNOVA",
+      "target": "IZM-MENEMEN",
+      "road_name": "Kuzey Ege Otoyolu Bağlantısı",
+      "distance_km": 24.0,
+      "travel_minutes": 22.0,
+      "road_type": "Otoyol",
+      "status": "Açık",
+      "risk_penalty_minutes": 0.0,
+      "closure_reason": ""
+    },
+    {
+      "edge_id": "R-14",
+      "source": "IZM-BUCA",
+      "target": "IZM-GAZIEMIR",
+      "road_name": "İzmir Çevre Yolu (O-30) Güney Hattı",
+      "distance_km": 9.4,
+      "travel_minutes": 11.0,
+      "road_type": "Otoyol",
+      "status": "Açık",
+      "risk_penalty_minutes": 0.0,
+      "closure_reason": ""
+    },
+    {
+      "edge_id": "R-15",
+      "source": "IZM-BUCA",
+      "target": "IZM-KEMALPASA",
+      "road_name": "Kaynaklar–Kemalpaşa Kırsal Bağlantı Yolu",
+      "distance_km": 26.0,
+      "travel_minutes": 28.0,
+      "road_type": "Kırsal Yol",
+      "status": "Riskli",
+      "risk_penalty_minutes": 7.0,
+      "closure_reason": "Simülasyon: Dar kırsal güzergâh ve heyelan riski."
+    },
+    {
+      "edge_id": "R-16",
+      "source": "IZM-GAZIEMIR",
+      "target": "IZM-MENDERES",
+      "road_name": "Akçay–Menderes Karayolu",
+      "distance_km": 9.6,
+      "travel_minutes": 12.0,
+      "road_type": "Ana Arter",
+      "status": "Açık",
+      "risk_penalty_minutes": 0.0,
+      "closure_reason": ""
+    },
+    {
+      "edge_id": "R-17",
+      "source": "IZM-BUCA",
+      "target": "IZM-MENDERES",
+      "road_name": "Kısıkköy–Görece Yan Bağlantı Yolu",
+      "distance_km": 17.4,
+      "travel_minutes": 22.0,
+      "road_type": "İlçe Bağlantı Yolu",
+      "status": "Açık",
+      "risk_penalty_minutes": 0.0,
+      "closure_reason": ""
+    },
+    {
+      "edge_id": "R-18",
+      "source": "IZM-GAZIEMIR",
+      "target": "IZM-BALCOVA",
+      "road_name": "İzmir Çevre Yolu (O-30) Batı Hattı",
+      "distance_km": 12.8,
+      "travel_minutes": 13.0,
+      "road_type": "Otoyol",
+      "status": "Açık",
+      "risk_penalty_minutes": 0.0,
+      "closure_reason": ""
+    },
+    {
+      "edge_id": "R-19",
+      "source": "IZM-BALCOVA",
+      "target": "IZM-URLA",
+      "road_name": "İzmir–Çeşme Otoyolu (O-32)",
+      "distance_km": 28.5,
+      "travel_minutes": 22.0,
+      "road_type": "Otoyol",
+      "status": "Açık",
+      "risk_penalty_minutes": 0.0,
+      "closure_reason": ""
+    },
+    {
+      "edge_id": "R-20",
+      "source": "IZM-MENDERES",
+      "target": "IZM-URLA",
+      "road_name": "Seferihisar–Urla Güney Kırsal Yolu",
+      "distance_km": 41.0,
+      "travel_minutes": 39.0,
+      "road_type": "Kırsal Yol",
+      "status": "Riskli",
+      "risk_penalty_minutes": 8.0,
+      "closure_reason": "Simülasyon: Orman hattı yakınında duman ve görüş mesafesi azalması."
+    },
+    {
+      "edge_id": "R-21",
+      "source": "IZM-CIGLI",
+      "target": "IZM-BORNOVA",
+      "road_name": "O-30 Çiğli–Bornova Çevre Yolu",
+      "distance_km": 16.5,
+      "travel_minutes": 16.0,
+      "road_type": "Otoyol",
+      "status": "Açık",
+      "risk_penalty_minutes": 0.0,
+      "closure_reason": ""
+    },
+    {
+      "edge_id": "R-22",
+      "source": "IZM-KARSIYAKA",
+      "target": "IZM-KONAK",
+      "road_name": "Körfez Sahil Bağlantı Tüneli (Simülasyon)",
+      "distance_km": 8.9,
+      "travel_minutes": 14.0,
+      "road_type": "Ana Arter",
+      "status": "Kapalı",
+      "risk_penalty_minutes": 0.0,
+      "closure_reason": "Simülasyon: Deprem sonrası yapısal güvenlik denetimi nedeniyle kapalı."
+    }
+  ]
+}

@@ -281,5 +281,30 @@ def test_uzman_ajanlar_resource_manager_plan_and_depot_inventory(tmp_path, monke
     assert any("statik veri setinden" in msg.value.lower() for msg in at.warning)
 
 
+def test_uzman_ajanlar_route_planner_dijkstra_and_closed_roads(tmp_path, monkeypatch) -> None:
+    """Uzman ajanlar sayfasında FAZ 09 Dijkstra rota hesaplama ajanını ve kapalı yol dışlamasını doğrular."""
+    temp_db = tmp_path / "apptest_route_agent.db"
+    monkeypatch.setattr("src.db.database.DEFAULT_DB_PATH", temp_db)
+
+    at = AppTest.from_file(APP_PATH, default_timeout=30).run()
+    at.switch_page("app_pages/uzman_ajanlar.py").run()
+    assert not at.exception
+
+    # Rota hesaplama ajanı (FAZ 09) görünümüne geç
+    at.segmented_control(key="active_expert_agent_view").set_value("Rota hesaplama (FAZ 09)").run()
+    assert not at.exception
+    assert len(at.metric) == 4
+    assert len(at.dataframe) == 2
+    assert any("Dijkstra" in msg.value for msg in at.info)
+
+    # Optimizasyon modunu değiştir ve yol ağı grafı toggle'ını aç
+    at.segmented_control(key="route_agent_mode_select").set_value("En Kısa Mesafe").run()
+    assert not at.exception
+    at.toggle(key="show_road_network_details").set_value(True).run()
+    assert not at.exception
+    assert len(at.dataframe) == 3
+    assert any("statik simülasyon grafından" in msg.value.lower() for msg in at.warning)
+
+
 
 

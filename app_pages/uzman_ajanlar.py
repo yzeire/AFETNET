@@ -1,15 +1,21 @@
-"""Uzman ajanlar ve çoklu ajan koordinasyonu ekranı (FAZ 07–08 aktif, FAZ 09–11 planlandı)."""
+"""Uzman ajanlar ve çoklu ajan koordinasyonu ekranı (FAZ 07–09 aktif, FAZ 10–11 planlandı)."""
 
 import pandas as pd
 import streamlit as st
 
 from src.agents import (
+    OPTIMIZATION_MODES,
     RESOURCE_AGENT_LIMITATIONS,
+    ROUTE_AGENT_LIMITATIONS,
     TEAM_AGENT_LIMITATIONS,
     FieldTeam,
     ResourceDepot,
+    RoadNode,
+    RoadSegment,
+    calculate_route,
     load_field_teams,
     load_resource_depots,
+    load_road_network,
     plan_resources_for_incident,
     recommend_team_for_incident,
 )
@@ -26,6 +32,12 @@ def _get_cached_field_teams() -> tuple[FieldTeam, ...]:
 def _get_cached_resource_depots() -> tuple[ResourceDepot, ...]:
     """Örnek depo ve stok veri setini önbellekleyerek döndürür."""
     return load_resource_depots()
+
+
+@st.cache_data(ttl=300)
+def _get_cached_road_network() -> tuple[tuple[RoadNode, ...], tuple[RoadSegment, ...]]:
+    """Örnek İzmir yol ağı düğüm ve kenar veri setini önbellekleyerek döndürür."""
+    return load_road_network()
 
 
 st.caption("Uzman karar destek ajanlarının önerileri ve yetkili insan onayına sunulan operasyon planı.")
@@ -56,11 +68,11 @@ agent_specs = [
     ),
     (
         "Rota hesaplama ajanı",
-        "Planlandı (FAZ 09)",
-        "blue",
-        ":material/pending:",
+        "Tamamlandı (FAZ 09)",
+        "green",
+        ":material/check_circle:",
         ":material/route:",
-        "Dijkstra algoritmasıyla kapalı yolları dışlayarak alternatif rota hesaplar.",
+        "NetworkX yol ağı üzerinde Dijkstra algoritmasıyla kapalı yolları dışlayarak ana ve alternatif rota hesaplar.",
     ),
     (
         "Tahmin ve denetim ajanları",
@@ -86,7 +98,11 @@ st.divider()
 
 active_agent_view = st.segmented_control(
     "İncelenecek aktif uzman ajanı seçin",
-    options=["Ekip koordinasyon (FAZ 07)", "Kaynak yönetim (FAZ 08)"],
+    options=[
+        "Ekip koordinasyon (FAZ 07)",
+        "Kaynak yönetim (FAZ 08)",
+        "Rota hesaplama (FAZ 09)",
+    ],
     default="Ekip koordinasyon (FAZ 07)",
     key="active_expert_agent_view",
 )
@@ -288,7 +304,7 @@ if active_agent_view == "Ekip koordinasyon (FAZ 07)":
             icon=":material/info:",
         )
 
-else:
+elif active_agent_view == "Kaynak yönetim (FAZ 08)":
     st.subheader("Kaynak yönetim ajanı (FAZ 08)", icon=":material/inventory_2:")
     st.caption(
         "Kayıtlı bir afet ihbarı ve destek süresi seçerek su, gıda, ilaç ve battaniye ihtiyacını "
@@ -514,6 +530,238 @@ else:
         st.warning(
             "\n".join(f"- {item}" for item in RESOURCE_AGENT_LIMITATIONS),
             title="Kaynak yönetim ajanı sınırlamaları",
+            icon=":material/info:",
+        )
+
+else:
+    st.subheader("Rota hesaplama ajanı (FAZ 09)", icon=":material/route:")
+    st.caption(
+        "Örnek İzmir yol ağı grafı üzerinde başlangıç ve hedef noktası seçin, ek kapalı yollar belirleyin ve "
+        "Dijkstra algoritmasıyla hesaplanan ana/alternatif rotaları tahmini süreleriyle inceleyin."
+    )
+
+    road_nodes, road_segments = _get_cached_road_network()
+    node_label_map = {
+        f"{node.name} ({node.district} · {node.node_id})": node.node_id
+        for node in road_nodes
+    }
+    node_labels = list(node_label_map.keys())
+    default_dest_idx = next(
+        (idx for idx, label in enumerate(node_labels) if "IZM-KONAK" in label),
+        min(1, len(node_labels) - 1),
+    )
+
+    route_ctrl_cols = st.columns([2, 2, 2], vertical_alignment="bottom")
+    origin_label = route_ctrl_cols[0].selectbox(
+        "Başlangıç noktası (ekip / depo)",
+        options=node_labels,
+        index=0,
+        key="route_agent_origin_select",
+    )
+    destination_label = route_ctrl_cols[1].selectbox(
+        "Hedef noktası (ihbar bölgesi)",
+        options=node_labels,
+        index=default_dest_idx,
+        key="route_agent_destination_select",
+    )
+    opt_mode = route_ctrl_cols[2].segmented_control(
+        "Rota optimizasyon modu",
+        options=list(OPTIMIZATION_MODES),
+        default="Güvenli Rota",
+        key="route_agent_mode_select",
+    )
+    if opt_mode is None:
+        opt_mode = "Güvenli Rota"
+
+    node_name_by_id = {n.node_id: n.district for n in road_nodes}
+    selectable_edges = {
+        f"{seg.edge_id} · {seg.road_name} ({node_name_by_id[seg.source]} ↔ {node_name_by_id[seg.target]} · {seg.status})": seg.edge_id
+        for seg in road_segments
+        if seg.status != "Kapalı"
+    }
+    extra_closed_labels = st.multiselect(
+        "Simülasyon için ek kapalı yollar seçin (varsayılan kapalı yollar otomatik dışlanır)",
+        options=list(selectable_edges.keys()),
+        default=[],
+        key="route_agent_extra_closed_edges",
+    )
+    extra_closed_ids = [selectable_edges[label] for label in extra_closed_labels]
+
+    route_plan = calculate_route(
+        origin_node_id=node_label_map[origin_label],
+        destination_node_id=node_label_map[destination_label],
+        nodes=road_nodes,
+        segments=road_segments,
+        closed_edge_ids=extra_closed_ids,
+        optimization_mode=str(opt_mode),
+        max_alternatives=2,
+    )
+
+    primary_route = route_plan.primary_route
+    route_kpis = st.columns(4)
+    route_kpis[0].metric(
+        "Tahmini varış süresi",
+        f"~{primary_route.total_minutes:.0f} dk" if primary_route is not None else "Ulaşılamıyor",
+        delta=route_plan.optimization_mode,
+        delta_color="off",
+        border=True,
+        height="stretch",
+    )
+    route_kpis[1].metric(
+        "Toplam mesafe",
+        f"{primary_route.total_distance_km:.1f} km" if primary_route is not None else "—",
+        delta=f"{len(primary_route.steps)} yol segmenti" if primary_route is not None else "Açık rota yok",
+        delta_color="off",
+        border=True,
+        height="stretch",
+    )
+    route_kpis[2].metric(
+        "Dışlanan kapalı yol",
+        str(len(route_plan.excluded_edges)),
+        delta="Dijkstra hesabından çıkarıldı",
+        delta_color="off",
+        border=True,
+        height="stretch",
+    )
+    route_kpis[3].metric(
+        "Alternatif rota sayısı",
+        str(len(route_plan.alternative_routes)),
+        delta="Yedek güzergâh hazır" if route_plan.alternative_routes else "Tek güzergâh / yok",
+        delta_color="off",
+        border=True,
+        height="stretch",
+    )
+
+    if route_plan.reachable and primary_route is not None:
+        st.info(
+            route_plan.summary_rationale,
+            title=f"Önerilen rota – {route_plan.origin_name} → {route_plan.destination_name}",
+            icon=":material/route:",
+        )
+    else:
+        st.error(
+            route_plan.summary_rationale,
+            title=f"Açık karayolu rotası bulunamadı – {route_plan.origin_name} → {route_plan.destination_name}",
+            icon=":material/block:",
+        )
+
+    if route_plan.warnings:
+        st.warning(
+            "\n".join(f"- {warn}" for warn in route_plan.warnings),
+            title="Yol ağı ve güvenlik uyarıları",
+            icon=":material/warning:",
+        )
+
+    if primary_route is not None and primary_route.steps:
+        steps_df = pd.DataFrame(
+            [
+                {
+                    "step_no": idx + 1,
+                    "edge_id": step.edge_id,
+                    "from_name": step.from_name,
+                    "to_name": step.to_name,
+                    "road_name": step.road_name,
+                    "road_type": step.road_type,
+                    "status": step.status,
+                    "distance_km": step.distance_km,
+                    "estimated_minutes": step.estimated_minutes,
+                }
+                for idx, step in enumerate(primary_route.steps)
+            ]
+        )
+        st.markdown("**Önerilen ana rota adım dökümü**")
+        st.dataframe(
+            steps_df,
+            alt="Önerilen ana rotanın başlangıçtan hedefe yol segmenti, mesafe, durum ve tahmini süre adımları",
+            hide_index=True,
+            column_config={
+                "step_no": st.column_config.NumberColumn("Adım", format="%d"),
+                "edge_id": st.column_config.TextColumn("Yol kodu"),
+                "from_name": st.column_config.TextColumn("Çıkış noktası"),
+                "to_name": st.column_config.TextColumn("Varış noktası"),
+                "road_name": st.column_config.TextColumn("Güzergâh / yol adı"),
+                "road_type": st.column_config.TextColumn("Yol sınıfı"),
+                "status": st.column_config.TextColumn("Durum"),
+                "distance_km": st.column_config.NumberColumn("Mesafe (km)", format="%.1f"),
+                "estimated_minutes": st.column_config.NumberColumn("Tahmini süre (dk)", format="%.1f"),
+            },
+        )
+
+    if primary_route is not None:
+        all_options = (primary_route, *route_plan.alternative_routes)
+        options_df = pd.DataFrame(
+            [
+                {
+                    "rank": opt.rank,
+                    "label": opt.label,
+                    "route_chain": " → ".join(opt.node_names),
+                    "total_distance_km": opt.total_distance_km,
+                    "total_minutes": opt.total_minutes,
+                    "risk_segment_count": opt.risk_segment_count,
+                    "effective_cost": opt.effective_cost,
+                }
+                for opt in all_options
+            ]
+        )
+        st.markdown("**Ana ve alternatif rota karşılaştırması**")
+        st.dataframe(
+            options_df,
+            alt="Dijkstra algoritmasıyla üretilen ana ve alternatif rotaların mesafe, tahmini süre ve riskli segment karşılaştırması",
+            hide_index=True,
+            column_config={
+                "rank": st.column_config.NumberColumn("Sıra", format="%d"),
+                "label": st.column_config.TextColumn("Rota tipi"),
+                "route_chain": st.column_config.TextColumn("Güzergâh düğümleri"),
+                "total_distance_km": st.column_config.NumberColumn("Toplam mesafe (km)", format="%.1f"),
+                "total_minutes": st.column_config.NumberColumn("Tahmini süre (dk)", format="%.1f"),
+                "risk_segment_count": st.column_config.NumberColumn("Riskli segment", format="%d"),
+                "effective_cost": st.column_config.NumberColumn("Dijkstra ağırlığı", format="%.1f"),
+            },
+        )
+
+    show_road_network = st.toggle(
+        "Örnek yol ağı grafını ve rota ajanı sınırlamalarını göster",
+        value=False,
+        key="show_road_network_details",
+    )
+    if show_road_network:
+        edges_df = pd.DataFrame(
+            [
+                {
+                    "edge_id": seg.edge_id,
+                    "road_name": seg.road_name,
+                    "source": node_name_by_id[seg.source],
+                    "target": node_name_by_id[seg.target],
+                    "road_type": seg.road_type,
+                    "status": "Kapalı (Simülasyon)" if seg.edge_id in extra_closed_ids else seg.status,
+                    "distance_km": seg.distance_km,
+                    "travel_minutes": seg.travel_minutes,
+                    "risk_penalty_minutes": seg.risk_penalty_minutes,
+                    "closure_reason": seg.closure_reason,
+                }
+                for seg in road_segments
+            ]
+        )
+        st.dataframe(
+            edges_df,
+            alt="AFETNET örnek İzmir yol ağı kenarları, mesafe, süre, durum ve kapanma gerekçeleri",
+            hide_index=True,
+            column_config={
+                "edge_id": st.column_config.TextColumn("Kod"),
+                "road_name": st.column_config.TextColumn("Yol adı"),
+                "source": st.column_config.TextColumn("Başlangıç"),
+                "target": st.column_config.TextColumn("Bitiş"),
+                "road_type": st.column_config.TextColumn("Sınıf"),
+                "status": st.column_config.TextColumn("Durum"),
+                "distance_km": st.column_config.NumberColumn("Mesafe (km)", format="%.1f"),
+                "travel_minutes": st.column_config.NumberColumn("Temel süre (dk)", format="%.1f"),
+                "risk_penalty_minutes": st.column_config.NumberColumn("Risk cezası (dk)", format="%.1f"),
+                "closure_reason": st.column_config.TextColumn("Açıklama"),
+            },
+        )
+        st.warning(
+            "\n".join(f"- {item}" for item in ROUTE_AGENT_LIMITATIONS),
+            title="Rota hesaplama ajanı sınırlamaları",
             icon=":material/info:",
         )
 

@@ -37,23 +37,24 @@ afetnet/
 │   ├── ana_ekran.py           # Sistem özeti, kapsam sınırı ve modül kartları
 │   ├── ihbar_sistemi.py       # İhbar ekleme, listeleme, detay, YZ sınıflandırma ve risk özeti (FAZ 03, 05, 06)
 │   ├── yonetim_paneli.py      # Canlı KPI, grafikler, YZ tür uyumu ve açıklanabilir risk analizi (FAZ 04–06)
-│   ├── uzman_ajanlar.py       # Ekip koordinasyon (FAZ 07) ve kaynak yönetim (FAZ 08) ajanları ekranı
+│   ├── uzman_ajanlar.py       # Ekip (FAZ 07), kaynak (FAZ 08) ve rota (FAZ 09) ajanları ekranı
 │   └── harita_simulasyon.py   # Harita ve afet simülasyonu ekranı (iskelet)
 ├── src/
 │   ├── config.py              # Uygulama sabitleri, güvenlik bildirimi ve modül tanımları
 │   ├── db/                    # SQLite veritabanı, risk puanı kalıcılığı ve yönetim paneli sorguları (FAZ 03–06)
 │   ├── models/                # Scikit-learn sınıflandırma ve açıklanabilir risk modelleri (FAZ 05–06)
-│   ├── agents/                # Ekip koordinasyon (FAZ 07), kaynak yönetim (FAZ 08) ve diğer ajanlar (FAZ 09–11)
+│   ├── agents/                # Ekip (FAZ 07), kaynak (FAZ 08), rota (FAZ 09) ve diğer ajanlar (FAZ 10–11)
 │   └── simulation/            # Harita ve afet simülasyonu bileşenleri (FAZ 12)
 ├── .streamlit/
 │   └── config.toml            # Açık/koyu tema ve görsel yapılandırma
-├── data/                      # Örnek ihbar metinleri, saha ekipleri, depo stokları ve yerel SQLite DB (FAZ 03, 05, 07, 08)
+├── data/                      # Örnek ihbar metinleri, saha ekipleri, depolar, yol ağı ve yerel SQLite DB (FAZ 03, 05, 07–09)
 ├── tests/
 │   ├── test_app.py            # Streamlit AppTest arayüz ve sayfa akış testleri
 │   ├── test_classifier.py     # Metin ön işleme ve Scikit-learn sınıflandırma birim testleri (FAZ 05)
 │   ├── test_db.py             # SQLite şema, kalıcılık ve yönetim paneli birim testleri
 │   ├── test_risk_analyzer.py  # Açıklanabilir risk puanlama, öncelik ve sınırlama birim testleri (FAZ 06)
 │   ├── test_resource_manager.py # Kaynak yönetim ajanı ihtiyaç, stok karşılaştırma ve eksik tespit testleri (FAZ 08)
+│   ├── test_route_planner.py  # Dijkstra rota hesaplama, kapalı yol dışlama ve alternatif rota testleri (FAZ 09)
 │   └── test_team_coordinator.py # Ekip koordinasyon ajanı eşleştirme ve gerekçe birim testleri (FAZ 07)
 ├── requirements.txt           # Python bağımlılıkları
 ├── ROADMAP.md                 # 14 fazlık / 12 oturumluk proje yol haritası
@@ -97,4 +98,5 @@ Proje planı [ROADMAP.md](./ROADMAP.md) ve **4 haftalık / 8 oturumluk** (haftad
 - **Tamamlanan (O4 / FAZ 06 – 19 Aralık 2026):** Etkilenen kişi, ön aciliyet, afet türü ve kritik anahtar kelime faktörlerine dayalı açıklanabilir risk puanlama (`0–100`), `P1–P4` öncelik seviyesi ataması, SQLite `risk_score` kalıcılığı, faktör katkı grafiği/tablosu ve model sınırlamaları arayüzü.
 - **Tamamlanan (O5 / FAZ 07 – 23 Aralık 2026):** Örnek saha ekipleri veri seti (`data/sample_field_teams.json` – Arama-Kurtarma, Su Tahliye, İtfaiye, Sağlık), uzmanlık/müsaitlik/kapasite/konum yakınlığı puanlamalı ekip koordinasyon ajanı (`src/agents/team_coordinator.py`), destek ekibi ve gerekçe üretimi, `Uzman ajanlar` ekran entegrasyonu ve birim/arayüz testleri.
 - **Tamamlanan (O5 / FAZ 08 – 23 Aralık 2026):** Örnek depo ve stok veri seti (`data/sample_resource_depots.json`), ihbar başına su/gıda/ilaç/battaniye ihtiyaç hesabı, yakınlık ve depo durumuna göre tahsis ve eksik kaynak tespiti yapan kaynak yönetim ajanı (`src/agents/resource_manager.py`), `Uzman ajanlar` ekran entegrasyonu ve birim/arayüz testleri.
-- **Sıradaki Adım (O5 / FAZ 09 – Kullanıcı İzni Bekliyor):** Rota hesaplama ajanı (Dijkstra algoritması ile kapalı yolları dışlayarak alternatif rota hesaplama).
+- **Tamamlanan (O5 / FAZ 09 – 23 Aralık 2026):** NetworkX tabanlı örnek İzmir yol ağı grafı (`data/sample_road_network.json`), kapalı yolları dışlayarak Dijkstra algoritmasıyla en kısa/güvenli ana ve alternatif rotaları ve tahmini süreleri hesaplayan rota hesaplama ajanı (`src/agents/route_planner.py`), `Uzman ajanlar` ekran entegrasyonu ve birim/arayüz testleri.
+- **Sıradaki Adım (O6 / FAZ 10 – Kullanıcı İzni Bekliyor):** Tahmin ve denetim ajanları (ihtiyaç eğilimi tahmini ve ajan çıktıları tutarlılık denetimi).
