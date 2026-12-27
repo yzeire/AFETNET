@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" width="240" height="64" fill="none">
+  <defs>
+    <linearGradient id="pulseGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#EF4444" stop-opacity="0.25"/>
+      <stop offset="45%" stop-color="#EF4444" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#DC2626" stop-opacity="0.85"/>
+    </linearGradient>
+    <filter id="redGlow" x="-20%" y="-40%" width="140%" height="180%">
+      <feGaussianBlur stdDeviation="2.2" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#redGlow)">
+    <path d="M12 20 L24 20 L29 10 L35 28 L41 5 L47 26 L52 16 L64 16"
+          stroke="url(#pulseGrad)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="12" y="52" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="28" font-weight="800" letter-spacing="1.5" fill="#F8FAFC">AFET<tspan fill="#EF4444">NET</tspan></text>
+</svg>
