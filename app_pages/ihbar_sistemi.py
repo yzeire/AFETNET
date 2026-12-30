@@ -10,12 +10,10 @@ from src.db import (
     check_db_connection,
     create_incident,
     get_incident_by_id,
-    get_incidents_schema,
     list_incidents,
     recalculate_all_risk_scores,
     update_incident_status,
 )
-from src.db import database as db_module
 from src.models import (
     assess_incident_record,
     calculate_incident_risk,
@@ -25,8 +23,8 @@ from src.models import (
 from src.models.streamlit_cache import get_cached_classifier
 
 st.caption(
-    "Deprem, sel ve yangın kategorilerinde örnek afet ihbarı kayıt, detay inceleme, "
-    "Scikit-learn afet türü sınıflandırması ve açıklanabilir risk puanı özeti alanı."
+    "Deprem, sel ve yangın kategorilerinde afet ihbarı oluşturun, listeleyin ve "
+    "yapay zekâ destekli risk özetini inceleyin."
 )
 
 recalculate_all_risk_scores(only_missing=True)
@@ -35,24 +33,14 @@ classifier_model = get_cached_classifier()
 eval_summary = classifier_model.evaluation
 
 with st.container(horizontal=True, vertical_alignment="center"):
-    if db_connected:
-        st.badge("SQLite bağlantısı aktif", icon=":material/database:", color="green")
-    else:
-        st.badge("SQLite bağlantısı başarısız", icon=":material/error:", color="red")
-    st.badge("Tablo: incidents", icon=":material/table_chart:", color="blue")
-    st.badge(f"Kayıt sayısı: {total_incidents}", icon=":material/summarize:", color="gray")
-    st.badge(
-        f"YZ sınıflandırıcı aktif (Doğruluk: %{eval_summary.accuracy * 100:.1f})",
-        icon=":material/neurology:",
-        color="green",
-    )
-    st.badge("Açıklanabilir risk puanı aktif", icon=":material/shield_with_heart:", color="orange")
+    if not db_connected:
+        st.badge("Veritabanı bağlantısı başarısız", icon=":material/error:", color="red")
+    st.badge(f"Kayıtlı ihbar: {total_incidents}", icon=":material/summarize:", color="gray")
 
-tab_ops, tab_ai, tab_schema = st.tabs(
+tab_ops, tab_ai = st.tabs(
     [
         "İhbar formu ve liste",
         "YZ metin sınıflandırma",
-        "Veritabanı şeması (SQLite)",
     ]
 )
 
@@ -175,7 +163,7 @@ with tab_ops:
                 st.error(str(exc), icon=":material/error:")
 
     with list_col.container(border=True, height="stretch"):
-        st.subheader("Kayıtlı ihbarlar (SQLite)", icon=":material/table_chart:")
+        st.subheader("Kayıtlı ihbarlar", icon=":material/table_chart:")
 
         filter_col1, filter_col2 = st.columns([1.4, 1])
         with filter_col1:
@@ -412,14 +400,3 @@ with tab_ai:
             )
         except ValueError as exc:
             st.error(str(exc), icon=":material/error:")
-
-with tab_schema:
-    with st.container(border=True):
-        st.subheader("`incidents` tablosu şeması", icon=":material/schema:")
-        st.caption(f"Veritabanı dosya yolu: `{db_module.DEFAULT_DB_PATH}`")
-        schema_rows = get_incidents_schema()
-        st.dataframe(
-            pd.DataFrame(schema_rows),
-            alt="SQLite incidents tablosu sütun ve kısıtlama şeması",
-            hide_index=True,
-        )
