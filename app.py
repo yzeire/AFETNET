@@ -5,14 +5,11 @@ from pathlib import Path
 import streamlit as st
 
 from src.auth import (
-    ROLE_LABELS,
-    get_current_session,
     init_auth_state,
     is_admin_authenticated,
     logout_admin,
 )
 from src.config import APP_NAME, APP_VERSION
-from src.db import check_db_connection
 
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 LOGO_PATH = ASSETS_DIR / "afetnet_logo.svg"
@@ -31,7 +28,6 @@ if "human_approval_required" not in st.session_state:
     st.session_state.human_approval_required = True
 
 init_auth_state()
-session = get_current_session()
 admin_authenticated = is_admin_authenticated()
 
 home_page = st.Page(
@@ -123,17 +119,9 @@ if not admin_authenticated and page != login_page:
         )
         st.switch_page(login_page)
 
-db_connected, incident_count = check_db_connection()
-
 with st.sidebar:
     st.caption("Yapay Zekâ Destekli Afet Yönetim Platformu")
-    role_label = ROLE_LABELS[session.role]
     if admin_authenticated:
-        st.badge(
-            f"Rol: {role_label} ({session.username})",
-            icon=":material/verified_user:",
-            color="green",
-        )
         if st.button(
             "Yönetici çıkışı yap",
             key="sidebar_admin_logout_btn",
@@ -142,32 +130,6 @@ with st.sidebar:
         ):
             logout_admin()
             st.rerun()
-    else:
-        st.badge(f"Rol: {role_label}", icon=":material/person:", color="blue")
-
-    st.badge("Simülasyon verisi aktif", icon=":material/shield:", color="green")
-    st.badge("İnsan onayı zorunlu", icon=":material/verified_user:", color="orange")
-    if db_connected:
-        st.badge(
-            f"SQLite bağlı ({incident_count} ihbar)",
-            icon=":material/database:",
-            color="green",
-        )
-    else:
-        st.badge("SQLite bağlantı hatası", icon=":material/error:", color="red")
-
-    st.html(
-        """
-        <div style="margin-top: 1.25rem; opacity: 0.7; pointer-events: none;" aria-hidden="true">
-          <svg viewBox="0 0 240 90" width="100%" height="90" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M-10 85 C 35 65, 55 25, 95 40 C 135 55, 165 18, 250 10" stroke="#EF4444" stroke-opacity="0.38" stroke-width="1.2"/>
-            <path d="M-10 72 C 45 52, 70 15, 115 34 C 155 50, 185 28, 250 22" stroke="#EF4444" stroke-opacity="0.24" stroke-width="1"/>
-            <path d="M-10 58 C 50 40, 85 8, 130 28 C 170 46, 200 38, 250 36" stroke="#DC2626" stroke-opacity="0.16" stroke-width="1"/>
-            <path d="M-10 96 C 40 78, 65 42, 110 54 C 150 65, 180 42, 250 48" stroke="#EF4444" stroke-opacity="0.2" stroke-width="1"/>
-          </svg>
-        </div>
-        """
-    )
     st.caption(f"{APP_NAME} sürüm {APP_VERSION}")
 
 if page.title == "AFETNET ana ekran":
