@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from src.models.risk_analyzer import calculate_incident_risk
+from src.simulation.geocoding import resolve_location_coordinates
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "afetnet.db"
 
@@ -199,6 +200,13 @@ def create_incident(
     if not 0.0 <= resolved_risk_score <= 100.0:
         raise ValueError("Risk puanı 0 ile 100 arasında olmalıdır.")
 
+    resolved_lat = latitude
+    resolved_lon = longitude
+    if resolved_lat is None or resolved_lon is None:
+        inferred_coords = resolve_location_coordinates(clean_location)
+        if inferred_coords is not None:
+            resolved_lat, resolved_lon = inferred_coords
+
     target = init_db(db_path)
     with _open_db(target) as conn:
         cursor = conn.execute(
@@ -213,8 +221,8 @@ def create_incident(
                 clean_title,
                 disaster_type,
                 clean_location,
-                latitude,
-                longitude,
+                resolved_lat,
+                resolved_lon,
                 int(affected_people),
                 severity,
                 clean_description,

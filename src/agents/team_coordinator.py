@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from src.models.risk_analyzer import calculate_incident_risk
+from src.simulation.geocoding import resolve_incident_coordinates
 
 DEFAULT_TEAMS_PATH = Path(__file__).resolve().parents[2] / "data" / "sample_field_teams.json"
 
@@ -195,11 +196,10 @@ def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 
 def _resolve_incident_coords(incident: Mapping[str, Any]) -> tuple[float, float] | None:
-    """İhbarın koordinatlarını açık alanlardan veya bilinen ilçe merkezlerinden çözer."""
-    lat = incident.get("latitude")
-    lon = incident.get("longitude")
-    if lat is not None and lon is not None:
-        return float(lat), float(lon)
+    """İhbarın koordinatlarını açık alanlardan veya Türkiye il/ilçe sözlüğünden çözer."""
+    resolved = resolve_incident_coordinates(incident)
+    if resolved is not None:
+        return resolved
 
     _, district = _parse_city_district(str(incident.get("location", "")))
     if district in KNOWN_DISTRICT_COORDS:

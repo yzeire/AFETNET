@@ -1,4 +1,4 @@
-"""Harita ve afet simülasyonu ekranı (FAZ 12 – Folium harita ve deprem/sel/yangın simülasyonları)."""
+"""Harita ve afet simülasyonu ekranı – Folium harita ve ihbar konumuna duyarlı afet simülasyonları."""
 
 import pandas as pd
 import streamlit as st
@@ -19,7 +19,9 @@ from src.simulation import (
     SIMULATION_LIMITATIONS,
     SIMULATION_TYPES,
     build_operations_map,
+    is_izmir_location,
     render_map_html,
+    resolve_incident_coordinates,
     run_disaster_simulation,
 )
 
@@ -38,23 +40,80 @@ def _get_cached_map_assets() -> tuple[
     return teams, depots, nodes, segments
 
 
-st.caption("İhbar, ekip, depo ve güvenli rota konumlarının Folium harita görünümü ile afet simülasyonları.")
+st.caption(
+    "Kayıtlı ihbarların il/ilçe koordinatlarıyla eşleşen etkileşimli Folium haritası "
+    "ve seçili ihbar konumuna dayalı deprem, sel ve yangın simülasyonları."
+)
 
 teams, depots, road_nodes, road_segments = _get_cached_map_assets()
 incidents = list_priority_incidents()
+
+# Odaklanılacak ihbar seçimi: yeni eklenen ihbar varsa otomatik seçilir
+ALL_INCIDENTS_OPTION = "Tüm ihbarları haritaya sığdır"
+incident_by_label: dict[str, dict] = {}
+focus_options: list[str] = [ALL_INCIDENTS_OPTION]
+default_focus_index = 0
+last_created_id = st.session_state.get("last_created_incident_id")
+
+# En yeni eklenen kayıtları üstte görmek için id'ye göre sıralı seçim listesi
+sorted_for_focus = sorted(incidents, key=lambda item: int(item.get("id", 0)), reverse=True)
+for idx, inc in enumerate(sorted_for_focus, start=1):
+    label = f"#{inc['id']} · {inc['location']} · {inc['disaster_type']} ({inc['severity']})"
+    incident_by_label[label] = inc
+    focus_options.append(label)
+    if last_created_id is not None and inc.get("id") == last_created_id:
+        default_focus_index = idx
+
+# Yeni oluşturulan ihbar yoksa ve kayıt varsa en son eklenen ihbara otomatik odaklan
+if default_focus_index == 0 and sorted_for_focus:
+    default_focus_index = 1
 
 map_col, scenario_col = st.columns([2, 1])
 
 with scenario_col.container(border=True, height="stretch"):
     st.subheader("Simülasyon senaryoları", icon=":material/play_arrow:")
+
+    focused_incident: dict | None = None
+    if incidents:
+        selected_focus_label = st.selectbox(
+            "Odaklanılacak ihbar konumu",
+            options=focus_options,
+            index=default_focus_index,
+            key="map_focus_incident_select",
+        )
+        focused_incident = incident_by_label.get(selected_focus_label)
+        if focused_incident is not None:
+            resolved_coords = resolve_incident_coordinates(focused_incident)
+            if resolved_coords is not None:
+                st.caption(
+                    f"Seçili konum: **{focused_incident['location']}** "
+                    f"(`{resolved_coords[0]:.4f}, {resolved_coords[1]:.4f}`)"
+                )
+            else:
+                st.warning(
+                    f"`{focused_incident['location']}` için il/ilçe koordinatı eşleştirilemedi. "
+                    "Lütfen 'İl / İlçe' biçiminde bir Türkiye konumu girin.",
+                    icon=":material/location_off:",
+                )
+    else:
+        st.caption(
+            "Henüz kayıtlı ihbar yok. İhbar sistemi üzerinden yeni bir ihbar eklediğinizde "
+            "harita ilgili şehre otomatik olarak odaklanır."
+        )
+
+    default_disaster = (
+        str(focused_incident["disaster_type"])
+        if focused_incident is not None and focused_incident.get("disaster_type") in SIMULATION_TYPES
+        else "Deprem"
+    )
     selected_disaster = st.segmented_control(
         "Senaryo seçimi",
         options=list(SIMULATION_TYPES),
-        default="Deprem",
+        default=default_disaster,
         key="sim_disaster_type",
     )
     if selected_disaster is None:
-        selected_disaster = "Deprem"
+        selected_disaster = default_disaster
 
     intensity = st.slider(
         "Simülasyon şiddeti",
@@ -74,6 +133,7 @@ with scenario_col.container(border=True, height="stretch"):
         st.session_state["active_simulation"] = run_disaster_simulation(
             str(selected_disaster),
             intensity=int(intensity),
+            target_incident=focused_incident,
         )
 
     active_sim = st.session_state.get("active_simulation")
@@ -88,38 +148,49 @@ with scenario_col.container(border=True, height="stretch"):
             st.rerun()
 
         st.badge(
-            f"Aktif: {active_sim.disaster_type} · Şiddet {active_sim.intensity}/5",
+            f"Aktif: {active_sim.disaster_type} · {active_sim.epicenter_location} · Şiddet {active_sim.intensity}/5",
             icon=":material/crisis_alert:",
             color="orange",
         )
         st.caption(active_sim.summary)
     else:
         st.caption(
-            "Deprem, sel veya yangın senaryosu seçip şiddet belirleyerek harita üzerinde "
-            "etki alanı, sentetik ihbarlar ve kapalı yolları simüle edebilirsiniz."
+            "Deprem, sel veya yangın senaryosu seçip şiddet belirleyerek seçili ihbarın "
+            "konumu üzerinde etki alanı ve sentetik ihbar noktalarını simüle edebilirsiniz."
         )
 
-# Aktif simülasyon varsa ilk sentetik ihbar için örnek güvenli rota hesapla
+# İzmir konumundaysa Dijkstra güvenli rota hesapla
 highlighted_route = None
 active_sim = st.session_state.get("active_simulation")
 if active_sim is not None and active_sim.simulated_incidents:
     first_pt = active_sim.simulated_incidents[0]
-    highlighted_route = plan_route_for_incident(
-        {
-            "title": first_pt.title,
-            "disaster_type": first_pt.disaster_type,
-            "location": first_pt.location,
-        },
-        nodes=road_nodes,
-        segments=road_segments,
-        closed_edge_ids=active_sim.closed_edge_ids,
-    )
+    if is_izmir_location(first_pt.location, (first_pt.latitude, first_pt.longitude)):
+        highlighted_route = plan_route_for_incident(
+            {
+                "title": first_pt.title,
+                "disaster_type": first_pt.disaster_type,
+                "location": first_pt.location,
+            },
+            nodes=road_nodes,
+            segments=road_segments,
+            closed_edge_ids=active_sim.closed_edge_ids,
+        )
+elif focused_incident is not None:
+    f_coords = resolve_incident_coordinates(focused_incident)
+    if is_izmir_location(str(focused_incident.get("location", "")), f_coords):
+        highlighted_route = plan_route_for_incident(
+            focused_incident,
+            nodes=road_nodes,
+            segments=road_segments,
+        )
 elif incidents:
-    highlighted_route = plan_route_for_incident(
-        incidents[0],
-        nodes=road_nodes,
-        segments=road_segments,
-    )
+    f_coords = resolve_incident_coordinates(incidents[0])
+    if is_izmir_location(str(incidents[0].get("location", "")), f_coords):
+        highlighted_route = plan_route_for_incident(
+            incidents[0],
+            nodes=road_nodes,
+            segments=road_segments,
+        )
 
 with map_col.container(border=True, height="stretch"):
     st.subheader("Operasyon haritası (Folium)", icon=":material/map:")
@@ -139,17 +210,18 @@ with map_col.container(border=True, height="stretch"):
         simulation=active_sim,
         highlighted_route=highlighted_route,
         active_layers=selected_layers or (),
+        focus_incident=focused_incident,
     )
     map_html = render_map_html(fmap)
     st.iframe(
         map_html,
         width="stretch",
         height=480,
-        alt="İzmir afet ihbarları, saha ekipleri, stok depoları ve güvenli rotaları gösteren etkileşimli Folium haritası",
+        alt="Türkiye genelindeki afet ihbarlarını, odaklanılan şehri ve simülasyon katmanlarını gösteren etkileşimli Folium haritası",
     )
     st.caption(
-        "Yeşil çizgiler açık yolları, turuncu çizgiler riskli yolları, kesikli kırmızı çizgiler kapalı yolları "
-        "ve kalın mavi çizgi Dijkstra ile hesaplanan önerilen güvenli rotayı gösterir."
+        "İhbar işaretçileri afet türüne (deprem, sel, yangın) ve aciliyet rengine göre ayrılır. "
+        "Yeni ihbar oluşturduğunuzda harita ilgili il/ilçe konumuna otomatik odaklanır."
     )
 
 if active_sim is not None:

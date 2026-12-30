@@ -138,6 +138,7 @@ with tab_ops:
                     description=description,
                     risk_score=risk_preview.risk_score if risk_preview is not None else None,
                 )
+                st.session_state["last_created_incident_id"] = new_id
                 if ai_prediction is not None and risk_preview is not None:
                     st.success(
                         f"İhbar #{new_id} SQLite veritabanına kaydedildi. "
