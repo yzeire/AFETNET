@@ -175,11 +175,6 @@ with st.container(horizontal=True, vertical_alignment="center"):
         icon=":material/check_circle:",
         color="green",
     )
-    st.badge(
-        f"YZ model doğruluk: %{eval_metrics.accuracy * 100:.1f} • F1: %{eval_metrics.macro_f1 * 100:.1f}",
-        icon=":material/neurology:",
-        color="green",
-    )
     if summary["average_risk_score"] is not None:
         st.badge(
             f"Ort. risk puanı: {summary['average_risk_score']:.1f}/100 • P1 acil: {p1_urgent_count}",
