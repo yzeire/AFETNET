@@ -61,7 +61,7 @@ st.warning(
 agent_specs = [
     (
         "Ekip koordinasyon ajanı",
-        "Tamamlandı (FAZ 07)",
+        "Aktif",
         "green",
         ":material/check_circle:",
         ":material/groups:",
@@ -69,7 +69,7 @@ agent_specs = [
     ),
     (
         "Kaynak yönetim ajanı",
-        "Tamamlandı (FAZ 08)",
+        "Aktif",
         "green",
         ":material/check_circle:",
         ":material/inventory_2:",
@@ -77,7 +77,7 @@ agent_specs = [
     ),
     (
         "Rota hesaplama ajanı",
-        "Tamamlandı (FAZ 09)",
+        "Aktif",
         "green",
         ":material/check_circle:",
         ":material/route:",
@@ -85,7 +85,7 @@ agent_specs = [
     ),
     (
         "Tahmin ve denetim ajanları",
-        "Tamamlandı (FAZ 10)",
+        "Aktif",
         "green",
         ":material/check_circle:",
         ":material/query_stats:",
@@ -108,21 +108,21 @@ st.divider()
 active_agent_view = st.segmented_control(
     "İncelenecek aktif uzman ajanı seçin",
     options=[
-        "Ekip koordinasyon (FAZ 07)",
-        "Kaynak yönetim (FAZ 08)",
-        "Rota hesaplama (FAZ 09)",
-        "Tahmin ve denetim (FAZ 10)",
+        "Ekip koordinasyon",
+        "Kaynak yönetim",
+        "Rota hesaplama",
+        "Tahmin ve denetim",
     ],
-    default="Ekip koordinasyon (FAZ 07)",
+    default="Ekip koordinasyon",
     key="active_expert_agent_view",
 )
 if active_agent_view is None:
-    active_agent_view = "Ekip koordinasyon (FAZ 07)"
+    active_agent_view = "Ekip koordinasyon"
 
 incidents = list_priority_incidents()
 
-if active_agent_view == "Ekip koordinasyon (FAZ 07)":
-    st.subheader("Ekip koordinasyon ajanı (FAZ 07)", icon=":material/groups:")
+if active_agent_view == "Ekip koordinasyon":
+    st.subheader("Ekip koordinasyon ajanı", icon=":material/groups:")
     st.caption(
         "Kayıtlı bir afet ihbarı seçerek uzmanlık, müsaitlik, kapasite ve konum yakınlığına göre "
         "gerekçeli saha ekibi önerisi oluşturun."
@@ -314,8 +314,8 @@ if active_agent_view == "Ekip koordinasyon (FAZ 07)":
             icon=":material/info:",
         )
 
-elif active_agent_view == "Kaynak yönetim (FAZ 08)":
-    st.subheader("Kaynak yönetim ajanı (FAZ 08)", icon=":material/inventory_2:")
+elif active_agent_view == "Kaynak yönetim":
+    st.subheader("Kaynak yönetim ajanı", icon=":material/inventory_2:")
     st.caption(
         "Kayıtlı bir afet ihbarı ve destek süresi seçerek su, gıda, ilaç ve battaniye ihtiyacını "
         "mevcut depo stoklarıyla karşılaştırın, eksik kaynakları ve tahsis önerisini inceleyin."
@@ -543,8 +543,8 @@ elif active_agent_view == "Kaynak yönetim (FAZ 08)":
             icon=":material/info:",
         )
 
-elif active_agent_view == "Rota hesaplama (FAZ 09)":
-    st.subheader("Rota hesaplama ajanı (FAZ 09)", icon=":material/route:")
+elif active_agent_view == "Rota hesaplama":
+    st.subheader("Rota hesaplama ajanı", icon=":material/route:")
     st.caption(
         "Örnek İzmir yol ağı grafı üzerinde başlangıç ve hedef noktası seçin, ek kapalı yollar belirleyin ve "
         "Dijkstra algoritmasıyla hesaplanan ana/alternatif rotaları tahmini süreleriyle inceleyin."
@@ -776,7 +776,7 @@ elif active_agent_view == "Rota hesaplama (FAZ 09)":
         )
 
 else:
-    st.subheader("Tahmin ve denetim ajanları (FAZ 10)", icon=":material/query_stats:")
+    st.subheader("Tahmin ve denetim ajanları", icon=":material/query_stats:")
     st.caption(
         "Aktif ihbarlara göre kısa vadeli (6–48 saat) ihtiyaç/yoğunluk tahmini üretin ve "
         "seçili ihbar için ekip, kaynak ve rota çıktılarının çapraz tutarlılığını denetleyin."
@@ -978,7 +978,7 @@ else:
             )
 
 st.divider()
-st.subheader("LangGraph koordinasyon ve insan onay akışı (FAZ 11)", icon=":material/approval:")
+st.subheader("LangGraph koordinasyon ve insan onay akışı", icon=":material/approval:")
 with st.container(border=True):
     step_cols = st.columns(3)
     approval_steps = [

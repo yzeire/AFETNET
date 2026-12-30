@@ -46,12 +46,12 @@ with st.container(horizontal=True, vertical_alignment="center"):
         icon=":material/neurology:",
         color="green",
     )
-    st.badge("Açıklanabilir risk puanı aktif (FAZ 06)", icon=":material/shield_with_heart:", color="orange")
+    st.badge("Açıklanabilir risk puanı aktif", icon=":material/shield_with_heart:", color="orange")
 
 tab_ops, tab_ai, tab_schema = st.tabs(
     [
         "İhbar formu ve liste",
-        "YZ metin sınıflandırma (FAZ 05)",
+        "YZ metin sınıflandırma",
         "Veritabanı şeması (SQLite)",
     ]
 )
@@ -76,7 +76,7 @@ with tab_ops:
                 key="incident_disaster_type",
             )
             use_ai_type = st.checkbox(
-                "Afet türünü ihbar metninden YZ modeliyle otomatik ata (FAZ 05)",
+                "Afet türünü ihbar metninden YZ modeliyle otomatik ata",
                 value=False,
                 key="incident_use_ai_type",
             )
@@ -299,7 +299,7 @@ with tab_ops:
                         f"{factor.factor_label}: +{factor.score:.1f}/{factor.max_score:.0f}"
                         for factor in detail_risk.factors
                     )
-                    st.caption(f"Açıklanabilir risk kırılımı (FAZ 06): {factor_parts}")
+                    st.caption(f"Açıklanabilir risk kırılımı: {factor_parts}")
                     if detail_pred is not None and detail_pred.top_terms:
                         st.caption(
                             f"YZ sınıflandırmasında öne çıkan terimler: `{', '.join(detail_pred.top_terms)}`"

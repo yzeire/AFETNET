@@ -86,7 +86,7 @@ MEDICAL_SUPPORT_KEYWORDS: tuple[str, ...] = (
 
 TEAM_AGENT_LIMITATIONS: tuple[str, ...] = (
     "Örnek saha ekibi verisi: Ekip konumları, kapasiteleri ve müsaitlik durumları simülasyon amaçlı statik veri setinden okunur; gerçek zamanlı GPS veya AFAD telsiz takibi yapılmaz.",
-    "Kuş uçuşu mesafe tahmini: Konum yakınlığı ve tahmini varış süresi (ETA) düz hat mesafesi ve ilçe eşleşmesine dayanır; kapalı yollar ve trafik yoğunluğu FAZ 09 rota ajanı ile ele alınacaktır.",
+    "Kuş uçuşu mesafe tahmini: Konum yakınlığı ve tahmini varış süresi (ETA) düz hat mesafesi ve ilçe eşleşmesine dayanır; kapalı yollar ve trafik yoğunluğu rota hesaplama ajanı ile ele alınır.",
     "İnsan onayı zorunluluğu: Önerilen ana ekip ve destek ekipleri yalnızca karar destek tavsiyesidir; yetkili insan onayı olmadan hiçbir ekip saha görevine sevk edilmez.",
 )
 

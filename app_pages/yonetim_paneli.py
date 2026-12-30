@@ -290,7 +290,7 @@ with st.container(border=True):
     with st.container(horizontal=True, vertical_alignment="center"):
         st.subheader("Öncelikli ihbar listesi", icon=":material/fact_check:")
         st.badge("Sıralama: Aciliyet → Risk puanı → Etkilenen kişi", icon=":material/sort:", color="orange")
-        st.badge("FAZ 05–06 YZ sınıflandırma ve risk puanı entegre", icon=":material/verified:", color="green")
+        st.badge("YZ sınıflandırma ve risk puanı entegre", icon=":material/verified:", color="green")
 
     if not classified_priority:
         st.info(
@@ -354,12 +354,12 @@ with st.container(border=True):
 
 with st.container(horizontal=True):
     show_risk_panel = st.toggle(
-        "Açıklanabilir risk analizi ve model sınırlamalarını göster (FAZ 06)",
+        "Açıklanabilir risk analizi ve model sınırlamalarını göster",
         value=False,
         key="show_explainable_risk_panel",
     )
     show_ai_panel = st.toggle(
-        "YZ sınıflandırma model performansını ve sınıf metriklerini göster (FAZ 05)",
+        "YZ sınıflandırma model performansını ve sınıf metriklerini göster",
         value=False,
         key="show_ai_classifier_panel",
     )
@@ -367,7 +367,7 @@ with st.container(horizontal=True):
 if show_risk_panel:
     with st.container(border=True):
         st.subheader(
-            "Açıklanabilir risk puanı kırılımı ve model sınırlamaları (FAZ 06)",
+            "Açıklanabilir risk puanı kırılımı ve model sınırlamaları",
             icon=":material/analytics:",
         )
         st.caption(
@@ -512,7 +512,7 @@ if show_risk_panel:
 if show_ai_panel:
     with st.container(border=True):
         st.subheader(
-            "İhbar sınıflandırma yapay zekâsı değerlendirme özeti (FAZ 05)",
+            "İhbar sınıflandırma yapay zekâsı değerlendirme özeti",
             icon=":material/neurology:",
         )
         st.caption(

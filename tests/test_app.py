@@ -267,7 +267,7 @@ def test_uzman_ajanlar_resource_manager_plan_and_depot_inventory(tmp_path, monke
     assert not at.exception
 
     # Kaynak yönetim ajanı (FAZ 08) görünümüne geç
-    at.segmented_control(key="active_expert_agent_view").set_value("Kaynak yönetim (FAZ 08)").run()
+    at.segmented_control(key="active_expert_agent_view").set_value("Kaynak yönetim").run()
     assert not at.exception
     assert len(at.metric) == 4
     assert len(at.dataframe) == 2
@@ -291,7 +291,7 @@ def test_uzman_ajanlar_route_planner_dijkstra_and_closed_roads(tmp_path, monkeyp
     assert not at.exception
 
     # Rota hesaplama ajanı (FAZ 09) görünümüne geç
-    at.segmented_control(key="active_expert_agent_view").set_value("Rota hesaplama (FAZ 09)").run()
+    at.segmented_control(key="active_expert_agent_view").set_value("Rota hesaplama").run()
     assert not at.exception
     assert len(at.metric) == 4
     assert len(at.dataframe) == 2
@@ -320,7 +320,7 @@ def test_uzman_ajanlar_forecast_audit_and_langgraph_approval(tmp_path, monkeypat
     assert not at.exception
 
     # FAZ 10: Tahmin ve denetim görünümüne geç
-    at.segmented_control(key="active_expert_agent_view").set_value("Tahmin ve denetim (FAZ 10)").run()
+    at.segmented_control(key="active_expert_agent_view").set_value("Tahmin ve denetim").run()
     assert not at.exception
     assert len(at.metric) == 4
     assert len(at.dataframe) == 2
@@ -391,7 +391,7 @@ def test_uzman_ajanlar_forecast_audit_and_langgraph_approval(tmp_path, monkeypat
     assert not at.exception
 
     # FAZ 10: Tahmin ve denetim görünümüne geç
-    at.segmented_control(key="active_expert_agent_view").set_value("Tahmin ve denetim (FAZ 10)").run()
+    at.segmented_control(key="active_expert_agent_view").set_value("Tahmin ve denetim").run()
     assert not at.exception
     assert len(at.metric) == 4
     assert len(at.dataframe) == 2

@@ -338,13 +338,11 @@ with st.container(key="module_cards_section"):
     module_cols = st.columns(4)
     for col, module in zip(module_cols, SYSTEM_MODULES):
         with col.container(border=True, height="stretch"):
-            with st.container(horizontal=True, vertical_alignment="center"):
-                st.badge(module.phase, color="gray")
-                st.badge(
-                    module.status_label,
-                    icon=":material/check_circle:",
-                    color=module.status_color,
-                )
+            st.badge(
+                module.status_label,
+                icon=":material/check_circle:",
+                color=module.status_color,
+            )
             st.markdown(f":red[{module.icon}] **{module.title}**")
             st.caption(module.summary)
             st.space("stretch")
