@@ -7,6 +7,15 @@ from streamlit.testing.v1 import AppTest
 APP_PATH = Path(__file__).resolve().parents[1] / "app.py"
 
 
+def _login_as_admin(at: AppTest) -> None:
+    """Yönetim paneli testleri için yönetici oturumu açar."""
+    at.switch_page("app_pages/yonetici_girisi.py").run()
+    at.text_input(key="admin_login_username").set_value("admin")
+    at.text_input(key="admin_login_password").set_value("Afetnet2026!")
+    at.form_submit_button[0].click().run()
+    assert not at.exception
+
+
 def test_main_screen_loads_without_error() -> None:
     """Ana ekranın hatasız açıldığını ve temel metriklerin yüklendiğini doğrular."""
     at = AppTest.from_file(APP_PATH, default_timeout=30).run()
@@ -21,6 +30,7 @@ def test_navigation_across_all_skeleton_pages() -> None:
     """Tüm gezinme sayfalarının hatasız çalıştığını doğrular."""
     at = AppTest.from_file(APP_PATH, default_timeout=30).run()
     assert not at.exception
+    _login_as_admin(at)
 
     expected_pages = [
         ("app_pages/ihbar_sistemi.py", "İhbar sistemi"),
@@ -105,6 +115,7 @@ def test_yonetim_paneli_kpis_charts_filters_and_priority_table(tmp_path, monkeyp
 
     at = AppTest.from_file(APP_PATH, default_timeout=30).run()
     assert not at.exception
+    _login_as_admin(at)
 
     at.switch_page("app_pages/yonetim_paneli.py").run()
     assert not at.exception
@@ -135,6 +146,7 @@ def test_yonetim_paneli_empty_db_can_seed_sample_incidents(tmp_path, monkeypatch
 
     at = AppTest.from_file(APP_PATH, default_timeout=30).run()
     assert not at.exception
+    _login_as_admin(at)
 
     at.switch_page("app_pages/yonetim_paneli.py").run()
     assert not at.exception
@@ -190,6 +202,7 @@ def test_yonetim_paneli_ai_columns_and_model_performance_toggle(tmp_path, monkey
     monkeypatch.setattr("src.db.database.DEFAULT_DB_PATH", temp_db)
 
     at = AppTest.from_file(APP_PATH, default_timeout=30).run()
+    _login_as_admin(at)
     at.switch_page("app_pages/yonetim_paneli.py").run()
     at.button(key="seed_sample_incidents_btn").click().run()
     assert not at.exception
@@ -211,6 +224,7 @@ def test_yonetim_paneli_explainable_risk_panel_and_limitations(tmp_path, monkeyp
     monkeypatch.setattr("src.db.database.DEFAULT_DB_PATH", temp_db)
 
     at = AppTest.from_file(APP_PATH, default_timeout=30).run()
+    _login_as_admin(at)
     at.switch_page("app_pages/yonetim_paneli.py").run()
     at.button(key="seed_sample_incidents_btn").click().run()
     assert not at.exception
@@ -477,7 +491,8 @@ def test_invalid_inputs_and_empty_states_across_ui_pages(tmp_path, monkeypatch) 
         at.form_submit_button[1].click().run()
         assert not at.exception
 
-    # 5. Yönetim paneli bu anlamsız metinli kayıtla hatasız açılmalı
+    # 5. Yönetim paneli yönetici girişi sonrası bu anlamsız metinli kayıtla hatasız açılmalı
+    _login_as_admin(at)
     at.switch_page("app_pages/yonetim_paneli.py").run()
     assert not at.exception
 

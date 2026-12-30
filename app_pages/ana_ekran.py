@@ -8,6 +8,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from src.auth import is_admin_authenticated
 from src.config import (
     APP_SUBTITLE,
     DISASTER_TYPES,
@@ -334,23 +335,43 @@ for col, (name, _icon, description) in zip(disaster_cols, DISASTER_TYPES):
         )
 
 st.subheader("Sistem modülleri", icon=":material/dashboard:")
+admin_logged_in = is_admin_authenticated()
 with st.container(key="module_cards_section"):
     module_cols = st.columns(4)
     for col, module in zip(module_cols, SYSTEM_MODULES):
+        is_admin_module = module.page_path == "app_pages/yonetim_paneli.py"
         with col.container(border=True, height="stretch"):
-            st.badge(
-                module.status_label,
-                icon=":material/check_circle:",
-                color=module.status_color,
-            )
+            if is_admin_module and not admin_logged_in:
+                st.badge(
+                    "Yönetici girişi gerekli",
+                    icon=":material/lock:",
+                    color="orange",
+                )
+            else:
+                st.badge(
+                    module.status_label,
+                    icon=":material/check_circle:",
+                    color=module.status_color,
+                )
             st.markdown(f":red[{module.icon}] **{module.title}**")
             st.caption(module.summary)
             st.space("stretch")
+            btn_label = (
+                "Yönetici girişi ile aç"
+                if (is_admin_module and not admin_logged_in)
+                else f"{module.title} ekranını aç"
+            )
             if st.button(
-                f"{module.title} ekranını aç",
+                btn_label,
                 key=f"open_{module.page_path}",
-                icon=":material/arrow_forward:",
+                icon=":material/lock:" if (is_admin_module and not admin_logged_in) else ":material/arrow_forward:",
                 icon_position="right",
                 width="stretch",
             ):
-                st.switch_page(module.page_path)
+                if is_admin_module and not admin_logged_in:
+                    st.session_state["auth_redirect_notice"] = (
+                        "Yönetim paneline erişmek için yönetici hesabıyla giriş yapın."
+                    )
+                    st.switch_page("app_pages/yonetici_girisi.py")
+                else:
+                    st.switch_page(module.page_path)

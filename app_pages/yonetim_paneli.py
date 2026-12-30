@@ -3,6 +3,7 @@
 import pandas as pd
 import streamlit as st
 
+from src.auth import require_admin_access, require_admin_permission
 from src.db import (
     INCIDENT_SEVERITIES,
     INCIDENT_TYPES,
@@ -20,6 +21,9 @@ from src.models import (
 )
 from src.models.streamlit_cache import get_cached_classifier
 
+# Sunucu tarafı yönetici yetki kontrolü (yetkisiz erişimde giriş ekranına yönlendirir)
+_admin_session = require_admin_access()
+
 st.caption(
     "SQLite veritabanındaki afet ihbarlarının canlı KPI özeti, tür/aciliyet dağılımları, "
     "Scikit-learn afet türü sınıflandırması ve faktör bazlı açıklanabilir risk analizi paneli."
@@ -28,6 +32,7 @@ st.caption(
 
 def _reset_dashboard_filters() -> None:
     """Yönetim paneli filtrelerini varsayılan tüm kayıt görünümüne sıfırlar."""
+    require_admin_permission("yönetim paneli filtre sıfırlama")
     st.session_state["dashboard_type_filter"] = list(INCIDENT_TYPES)
     st.session_state["dashboard_severity_filter"] = list(INCIDENT_SEVERITIES)
     st.session_state["dashboard_time_filter"] = "Tüm kayıtlar"
@@ -110,6 +115,7 @@ if summary["all_incidents_count"] == 0:
                 icon=":material/dataset:",
                 type="primary",
             ):
+                require_admin_permission("örnek simülasyon verisi yükleme")
                 seed_sample_incidents()
                 st.rerun()
             if st.button(
