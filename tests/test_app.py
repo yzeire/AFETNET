@@ -2,16 +2,26 @@
 
 from pathlib import Path
 
+import pytest
 from streamlit.testing.v1 import AppTest
 
 APP_PATH = Path(__file__).resolve().parents[1] / "app.py"
+TEST_ADMIN_PASSWORD = "TestOnlyAdminPass!99"
+
+
+@pytest.fixture(autouse=True)
+def _configure_test_admin_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Arayüz testlerinde ortam değişkeni üzerinden izole yönetici parolası tanımlar."""
+    monkeypatch.setenv("AFETNET_ADMIN_USERNAME", "admin")
+    monkeypatch.setenv("AFETNET_ADMIN_PASSWORD", TEST_ADMIN_PASSWORD)
+    monkeypatch.delenv("AFETNET_ADMIN_PASSWORD_HASH", raising=False)
 
 
 def _login_as_admin(at: AppTest) -> None:
     """Yönetim paneli testleri için yönetici oturumu açar."""
     at.switch_page("app_pages/yonetici_girisi.py").run()
     at.text_input(key="admin_login_username").set_value("admin")
-    at.text_input(key="admin_login_password").set_value("Afetnet2026!")
+    at.text_input(key="admin_login_password").set_value(TEST_ADMIN_PASSWORD)
     at.form_submit_button[0].click().run()
     assert not at.exception
 

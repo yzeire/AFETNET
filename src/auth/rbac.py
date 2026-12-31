@@ -47,8 +47,8 @@ _PBKDF2_ITERATIONS: int = 200_000
 _DEFAULT_ADMIN_USERNAME = "admin"
 _DEFAULT_ADMIN_SALT = "afetnet_v1_admin_salt_2026"
 _DEFAULT_ADMIN_HASH = (
-    "pbkdf2_sha256$200000$afetnet_v1_admin_salt_2026$"
-    "32c75cee512f810f940bb5068c0f34a5ede53d5db338a0974414f07a502e2f12"
+    "pbkdf2_sha256$200000$2e75f78988eb7ba1d6091bd7919860de$"
+    "ee4c87c56a2f8e233a55635b12b55ff64e14f3912cfb4ccb267ca10adc038441"
 )
 
 # Sunucu süreci boyunca sabit kalan HMAC oturum imzalama anahtarı

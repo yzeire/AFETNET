@@ -35,15 +35,13 @@ Sistem; deprem, sel ve yangın senaryolarına ait ihbarları toplar, yapay zekâ
 
 ## Yönetici Girişi ve Güvenlik Yapılandırması
 
-- **Prototip varsayılan yönetici girişi:**
-  - **Kullanıcı adı:** `admin`
-  - **Parola:** `Afetnet2026!`
-- **Canlı ortamda özelleştirme:** `.streamlit/secrets.toml` dosyasına veya **Streamlit Community Cloud → Manage app → Settings → Secrets** alanına aşağıdaki bölümü ekleyerek kendi yönetici bilgilerinizi tanımlayabilirsiniz:
+- Yönetici kimlik bilgileri güvenlik gerekçesiyle dokümantasyonda açık metin olarak paylaşılmaz.
+- **Canlı ortamda ve yerelde yapılandırma:** `.streamlit/secrets.toml` dosyasına veya **Streamlit Community Cloud → Manage app → Settings → Secrets** alanına aşağıdaki bölümü ekleyerek (ya da `AFETNET_ADMIN_USERNAME` ve `AFETNET_ADMIN_PASSWORD` / `AFETNET_ADMIN_PASSWORD_HASH` ortam değişkenleriyle) kendi yönetici bilgilerinizi tanımlayabilirsiniz:
 
 ```toml
 [admin]
 username = "admin"
-password = "GucluBirParolaBelirleyin!"
+password = "<guclu-bir-parola-belirleyin>"
 ```
 
 ---

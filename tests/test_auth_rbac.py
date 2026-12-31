@@ -19,9 +19,18 @@ from src.auth import (
 )
 
 APP_PATH = Path(__file__).resolve().parents[1] / "app.py"
+TEST_ADMIN_PASSWORD = "TestOnlyAdminPass!99"
 
 
-def _login_as_admin(at: AppTest, username: str = "admin", password: str = "Afetnet2026!") -> None:
+@pytest.fixture(autouse=True)
+def _configure_test_admin_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Testlerde ortam değişkeni üzerinden izole yönetici parolası tanımlar."""
+    monkeypatch.setenv("AFETNET_ADMIN_USERNAME", "admin")
+    monkeypatch.setenv("AFETNET_ADMIN_PASSWORD", TEST_ADMIN_PASSWORD)
+    monkeypatch.delenv("AFETNET_ADMIN_PASSWORD_HASH", raising=False)
+
+
+def _login_as_admin(at: AppTest, username: str = "admin", password: str = TEST_ADMIN_PASSWORD) -> None:
     """AppTest oturumunda yönetici giriş ekranından güvenli oturum açar."""
     at.switch_page("app_pages/yonetici_girisi.py").run()
     assert not at.exception
@@ -79,7 +88,7 @@ def test_admin_login_grants_access_and_logout_revokes_it() -> None:
 
     # Doğru yönetici bilgileriyle giriş yapılır ve Yönetim paneline yönlendirilir
     at.text_input(key="admin_login_username").set_value("admin")
-    at.text_input(key="admin_login_password").set_value("Afetnet2026!")
+    at.text_input(key="admin_login_password").set_value(TEST_ADMIN_PASSWORD)
     at.form_submit_button[0].click().run()
     assert not at.exception
     assert at.session_state["auth_role"] == ROLE_ADMIN
@@ -111,9 +120,16 @@ def test_server_side_permission_guard_blocks_unauthorized_action() -> None:
     with pytest.raises(PermissionError):
         require_admin_permission("test_admin_action")
 
-    ok, _msg = authenticate_admin("admin", "Afetnet2026!")
+    ok, _msg = authenticate_admin("admin", TEST_ADMIN_PASSWORD)
     assert ok is True
     assert is_admin_authenticated() is True
     require_admin_permission("test_admin_action")
     logout_admin()
     assert is_admin_authenticated() is False
+
+
+def test_old_leaked_password_is_rejected_by_default_hash() -> None:
+    """Eski sızdırılmış parolanın varsayılan özet tarafından reddedildiğini doğrular."""
+    from src.auth.rbac import _DEFAULT_ADMIN_HASH
+
+    assert verify_password("Afetnet2026!", _DEFAULT_ADMIN_HASH) is False
