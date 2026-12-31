@@ -1,8 +1,6 @@
 # AFETNET – Yapay Zekâ Destekli Afet Yönetimi ve Karar Destek Sistemi (`v1.0.0`)
 
-[![Canlı Uygulamayı Aç (Streamlit)](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://yzeire-afetnet-app-faz-fourteen-d7vp0l.streamlit.app/)
-
-**Canlı Demo (Telefon ve Bilgisayar Uyumlu):** https://yzeire-afetnet-app-faz-fourteen-d7vp0l.streamlit.app/
+**Canlı Demo (Telefon ve Bilgisayar Uyumlu):** https://afetnet.vercel.app/
 
 **AFETNET**, afet yönetimi süreçlerinde karar vericilere destek olmak amacıyla geliştirilen, **güvenli örnek ve simülasyon verileri** üzerinde çalışan bir yapay zekâ karar destek platformudur.
 
@@ -111,7 +109,7 @@ python -m pytest -v
 
 ## Dokümantasyon
 
-- **Canlı Uygulama:** https://yzeire-afetnet-app-faz-fourteen-d7vp0l.streamlit.app/
+- **Canlı Uygulama:** https://afetnet.vercel.app/
 - **Teknik Mimari Özet:** [docs/MIMARI_OZET.md](./docs/MIMARI_OZET.md)
 - **Sunum ve Canlı Demo Rehberi:** [docs/SUNUM_OZETI.md](./docs/SUNUM_OZETI.md)
 - **Yol Haritası ve Takvim:** [ROADMAP.md](./ROADMAP.md) · [GANTT_SEMASI.md](./GANTT_SEMASI.md)
